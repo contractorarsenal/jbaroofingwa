@@ -118,4 +118,14 @@ None yet.
 
 ## Staging URL
 
-To be recorded in the pull request once Cloudflare builds the branch.
+https://feat-instant-book.jbaroofingwa.pages.dev/book/ (draft PR #37). Checked on 2026-12-10: returns 200 with `noindex`; production `/book/` returns 404; roof-only, guards-only and roof + guards flows pass against the deployed function in test mode.
+
+## Walkthrough for review
+
+1. Pick **Roof cleaning**, then Next.
+2. Pick a roof type, drag the before/after picture, set pitch, moss, stories and size.
+3. Add gutter guards or skip.
+4. Enter made-up contact details.
+5. Pick a date, enter an address, request the date. The page confirms the test and says nothing was booked.
+
+Repeat starting from **Gutter cleaning** and **Gutter guards**; choose **3 stories** to see the phone path.
