@@ -11,29 +11,58 @@ The recording does not show every state. Unseen states follow the text export or
 
 ## Design requirements met
 
-Black, charcoal, gold and white; bear logo; condensed headlines (Saira Condensed, new dependency) with Inter body text; image service cards with gold selected borders and hover lift; five-segment progress bar; sticky price card on desktop and bottom price bar on mobile; interactive before/after slider; scrolling badge row; review carousel; FAQ accordion; city search.
+Black, charcoal, gold and white; bear logo; condensed headlines (Saira Condensed, new dependency) with Inter body text; image service cards with gold selected borders and hover lift; five-segment progress bar; sticky price card on desktop and bottom price bar on mobile; interactive before/after slider; review grid; FAQ accordion; city search.
 
-## Refinement round (2026-12-10)
+## Client demo cleanup (2026-12-10)
 
-- **Reviews:** the two edge-to-edge scrolling rows are now a contained panel with the rating cards and a scroll-snap carousel (3 columns × 2 rows desktop, 2 × 2 tablet, 1 card on phones). Edge fades appear only where more cards exist; previous/pause/next buttons; auto-advance every 5 seconds that stops once the visitor touches it, and is off under reduced motion.
-- **Spacing:** one spacing scale; a divider above each question; more room between major sections.
-- **Touch:** before/after slider ignores vertical swipes; roof size and gutter length have − / + buttons and a stated range with a notice when a typed value is adjusted; selected cards show a check mark; 44px minimum tap targets; hover lift off on touch screens; errors sit under their field and clear on typing; the bottom price bar hides while typing and when the full price card is on screen.
-- **Motion:** progress fill, price pulse, add-on reveal, loading spinner; all off or reduced under reduced motion.
+The earlier refinement added interface elements. At the project owner's request the page went back to the simpler original presentation, with more space.
 
-Intentional departures from the original, for usability: the carousel and its heading, the check mark, the − / + buttons, the dividers.
+**Removed:** review carousel (arrows, pause, auto-advance, edge fades), scrolling badge row, check marks on selected cards, − / + buttons, divider lines between questions, price pulse and reveal animations, the "See breakdown" label.
 
-### Review substantiation (checked 2026-12-10)
+**Kept:** touch-safe before/after slider, range notice, errors under their fields, 44px tap targets, loading spinner, bottom price bar that hides while typing.
 
-| Claim | Result |
-|---|---|
-| Thumbtack 4.9, 465 reviews, Licensed | Confirmed on the public Thumbtack page. It also lists Top Pro for 2022–2025 |
-| Google 5.0, 111 reviews | **Not confirmed** (automated check blocked). The main site records 101 |
-| 576 combined | Depends on the Google figure; the page says so |
-| 50 quotes | 11 match Google reviews published on the main site and are labelled "Google review". The other 39 are labelled "Customer review" until their source is confirmed |
+**Layout:** one spacing scale (16 within a question, 24 between related blocks, 48 between questions, 96 between page sections; smaller on phones). Reviews are a 3 × 2 grid with "Show all 11 reviews" (2 columns on tablets, one-card swipe on phones). Service areas are three county cards with alphabetised two-column lists.
+
+**Fixed:** the city search did nothing before this change.
+
+### Reviews and claims (checked 2026-12-10)
+
+| Item | Source | Shown |
+|---|---|---|
+| 11 testimonials | Published on jbaroofpro.com (`src/content/reviews`, `reviewSource: google`), site wording | Yes, labelled "Google review" |
+| 39 other quotes from the sample app | Not established | Removed |
+| Google 5.0, 111 reviews | JBA's Google profile, viewed live | Yes, dated. The main site still records 101 |
+| Thumbtack 4.9, 465 reviews, Licensed | Public Thumbtack page | Yes |
+| 576 combined | 111 + 465 | Yes |
+| GAF Master Elite | Main site settings (client-supplied profile) | Yes, static badge |
+| Google Guaranteed | None found | Removed |
+| Top Pro | Thumbtack lists 2022 to 2025, nothing for 2026 | Removed |
+| 100% satisfaction seal | None found | Removed |
+
+"Trained in roof-safe cleaning", the program terms and the common questions still come from the sample app and need JBA's approval.
+
+### Service areas
+
+Cities are listed once (Bothell under Snohomish). La Conner, Concrete, Lyman and Hamilton were removed as unconfirmed. Bellingham is confirmed on the main site but was never on this page, so it was not added.
 
 ### Attribution
 
-Per current policy no floating badge is added. One small footer credit exists, on `/book/` only (`src/pages/book/index.astro`, `.credit`). Left unchanged pending a decision.
+No Contractor Arsenal badge, credit or link on `/book/`.
+
+### Images
+
+| Images (current size) | Origin | To replace |
+|---|---|---|
+| `svc-roof`, `svc-gutter`, `svc-guards` (350×262) | Cropped from the recording | `img/svc-*.jpg` |
+| `roof-flat`, `roof-asphalt`, `roof-tile` (186×138) | Cropped from the recording | `img/roof-*.jpg` |
+| `pitch-*` (192×122), `moss-*` (192×190) | Cropped from the recording | Originals |
+| `ba-asphalt-*`, `ba-tile-*`, `ba-flat-*` (about 450×244) | Cropped from the recording; flat is the weakest | Originals |
+| `guards-mesh`, `guards-screen` (about 560×350) | Cropped from the recording | `img/guards-mesh.jpg` and the screen image |
+| `logo-bear.png`, `badge-gaf` | Supplied logo; main site badge | Authentic |
+| Hero | JBA project photo | Authentic |
+| Gutter before/after | **Missing** | `img/gutter-before.jpg`, `img/gutter-after.jpg`; page shows one photo, no slider |
+
+The `img/` originals belong to the sample app, which could not be opened here. Whoever owns it can download them. The cropped pictures appear to be illustrations rather than JBA job photos and must not be presented as customer results; confirm their origin and rights before launch.
 
 ## Files
 
@@ -45,7 +74,7 @@ Per current policy no floating badge is added. One small footer credit exists, o
 | `src/lib/booking/pricing.ts` | Pricing engine, used by page and server |
 | `src/lib/booking/validate.ts` | Shared validation |
 | `src/lib/booking/client.ts` | Browser controller |
-| `src/lib/booking/areas.ts`, `reviews.json`, `faq.json` | Content from the reference |
+| `src/lib/booking/areas.ts`, `faq.json` | City list and common questions |
 | `functions/api/book.ts` | Server intake |
 | `public/images/book/` | Images recovered from the recording |
 | `tests/booking/` | `npm run test:booking` |
@@ -94,22 +123,19 @@ Storage and email free tiers (Cloudflare, Resend, same date): Workers KV 1,000 w
 ## Test results
 
 - Engine and server: 12 tests pass.
-- Headless Chrome against the built page and the real function: 153 checks in 10 scenarios pass (carousel and touch gestures added; roof only, gutter only, guards only, roof + guards, recurring, 3-story, missing satellite, out-of-area address, failed storage, failed network, unavailable date, double submit, back/forward, keyboard).
+- Headless Chrome against the built page and the real function: 148 checks in 10 scenarios pass (review grid, city search and touch gestures included; roof only, gutter only, guards only, roof + guards, recurring, 3-story, missing satellite, out-of-area address, failed storage, failed network, unavailable date, double submit, back/forward, keyboard).
 - Widths 320, 360, 390, 430, 768, 1024, 1440: no horizontal overflow or clipped controls.
 - `npm run build` (with `astro check`): 0 errors.
 - Not tested: Safari, Firefox, real phones, screen readers.
 
 ## Differences from the reference
 
-- Hero photo is a JBA project photo; the original could not be recovered.
-- Images are low-resolution crops from the recording. No gutter before/after slider (images missing).
-- Added: staging banner and notes, consent checkbox, "send a quote request" for 3-story homes, light/moderate/heavy choice for pitched roofs, extra arrival windows, footer link to the existing assessment form, footer attribution.
-- Changed wording: "Request this date" instead of "Book for"; "Booking request received" instead of "You're booked in"; removed "about 95% accurate"; removed the promise to email and text the quote.
+- Hero photo is a JBA project photo; images are crops from the recording; no gutter before/after slider.
+- Reviews: 11 sourced quotes in a grid instead of 50 in scrolling rows. Badges: GAF only.
+- City list trimmed to confirmed coverage and reorganised.
+- Added: staging banner, demonstration-pricing labels, consent checkbox, quote request for 3-story homes, light/moderate/heavy choice for pitched roofs, extra arrival windows, link to the existing assessment form.
+- Wording: "Request this date" instead of "Book for"; "Booking request received" instead of "You're booked in"; no "95% accurate"; no promise to email or text the quote.
 - "Program details & cancellation" holds a placeholder; the recording never opens it.
-
-## Missing assets
-
-Original logo-badge, GAF/Google/Top Pro badges, three service images, three roof images, mesh guard image, gutter before/after, hero photo.
 
 ## Limitations before launch
 
@@ -119,7 +145,7 @@ Original logo-badge, GAF/Google/Top Pro badges, three service images, three roof
 4. Duplicate protection is per server instance.
 5. City matching is a simple text check; it only flags, never blocks.
 6. Consent wording, terms and privacy policy need review before texting anyone.
-7. Third-party badges need permission and current proof of status.
+7. The GAF badge and platform names need to stay current and permitted.
 
 ## Client feedback
 

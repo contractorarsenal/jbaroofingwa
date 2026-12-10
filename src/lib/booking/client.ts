@@ -56,13 +56,7 @@ function init(form: HTMLFormElement) {
 
   function renderPrice(q: Quote) {
     const total = q.manual ? 'Call us' : money(q.total);
-    $$('[data-total]').forEach((el) => {
-      if (el.textContent === total) return;
-      el.textContent = total;
-      el.classList.remove('bump');
-      void el.offsetWidth; // restart the animation
-      el.classList.add('bump');
-    });
+    $$('[data-total]').forEach((el) => (el.textContent = total));
     const inc = $('[data-included]');
     inc.replaceChildren(el('h3', 'Included'));
     if (q.included.length) {
@@ -91,6 +85,7 @@ function init(form: HTMLFormElement) {
     if (!q.manual) {
       hero.appendChild(el('p', 'Your price', 'muted'));
       hero.appendChild(el('p', money(q.total), 'price'));
+      if (!PRICING.approved) hero.appendChild(el('p', 'Demonstration pricing, not yet approved by JBA', 'demo'));
       if (saved) hero.appendChild(el('p', `You save ${money(saved)}${q.lines.length > 1 ? ' with your bundle' : ' today'}`, 'save'));
       const copy = dl.cloneNode(true) as HTMLElement;
       copy.removeAttribute('data-lines');
@@ -250,7 +245,7 @@ function init(form: HTMLFormElement) {
     const n = Math.round(Number(t.value));
     if (!commit && (n < min || n > max)) return; // still typing
     state[name] = Math.min(max, Math.max(min, n || PRICING.limits[name].default));
-    if (commit) $(`[data-range-note="${name}"]`).classList.toggle('warn', t.type === 'number' && n !== state[name]);
+    if (commit) $(`[data-range-note="${name}"]`).hidden = t.type !== 'number' || n === state[name];
     key = crypto.randomUUID();
     if (commit) t.value = String(state[name]);
     render();
@@ -285,17 +280,6 @@ function init(form: HTMLFormElement) {
   // A tap lands here; a scroll gesture ends in pointercancel instead.
   frame.addEventListener('pointerup', (e) => { if (drag === e.pointerId) move(e); drag = null; });
   frame.addEventListener('pointercancel', () => (drag = null));
-
-  document.addEventListener('click', (e) => {
-    const b = (e.target as Element).closest('[data-nudge]') as HTMLElement | null;
-    if (!b) return;
-    const name = b.dataset.nudge as 'roofSqft' | 'gutterFeet';
-    const { min, max, step: by } = PRICING.limits[name];
-    state[name] = Math.min(max, Math.max(min, state[name] + by * Number(b.dataset.dir)));
-    $(`[data-range-note="${name}"]`).classList.remove('warn');
-    key = crypto.randomUUID();
-    render();
-  });
 
   form.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
@@ -405,7 +389,8 @@ function init(form: HTMLFormElement) {
   }
 
   mobileBar();
-  carousel();
+  reviewList();
+  citySearch();
 
   history.replaceState({ step: 1 }, '');
   go(1, false);
@@ -423,61 +408,35 @@ function mobileBar() {
   document.addEventListener('focusout', () => { typing = false; sync(); });
 }
 
-/** Native scroll-snap carousel with buttons, edge fades and optional gentle auto-advance. */
-function carousel() {
-  const root = $('[data-carousel]');
-  const track = $('[data-track]', root);
-  const play = $<HTMLButtonElement>('[data-car="play"]', root);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let playing = !reduced.matches;
-  let direction = 1;
-  let hovering = false;
-  let focused = false;
-  let onScreen = false;
-
-  const columnStep = () => {
-    const items = $$<HTMLElement>('.review', track);
-    const next = items.find((i) => i.offsetLeft > items[0].offsetLeft + 1);
-    return next ? next.offsetLeft - items[0].offsetLeft : track.clientWidth;
-  };
-  const edges = () => {
-    track.classList.toggle('at-start', track.scrollLeft <= 2);
-    track.classList.toggle('at-end', track.scrollLeft >= track.scrollWidth - track.clientWidth - 2);
-    $<HTMLButtonElement>('[data-car="prev"]', root).disabled = track.classList.contains('at-start');
-    $<HTMLButtonElement>('[data-car="next"]', root).disabled = track.classList.contains('at-end');
-  };
-  const go = (columns: number) =>
-    track.scrollBy({ left: columns * columnStep(), behavior: reduced.matches ? 'auto' : 'smooth' });
-  const stop = () => { playing = false; play.textContent = 'Play'; };
-
-  root.addEventListener('click', (e) => {
-    const action = (e.target as Element).closest<HTMLElement>('[data-car]')?.dataset.car;
-    if (action === 'play') { playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; focused = hovering = false; return; }
-    if (!action) return;
-    stop();
-    const perView = Math.max(1, Math.round(track.clientWidth / columnStep()));
-    go(action === 'next' ? perView : -perView);
+/** Desktop shows six quotes until asked for the rest; phones swipe through all of them. */
+function reviewList() {
+  const button = $<HTMLButtonElement>('[data-more-reviews]');
+  const list = $('[data-reviews]');
+  const label = button.textContent;
+  button.addEventListener('click', () => {
+    const open = list.classList.toggle('all');
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Show fewer reviews' : label;
   });
-  // Once someone touches or scrolls it themselves, it stays where they put it.
-  track.addEventListener('pointerdown', stop);
-  track.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop(); }, { passive: true });
-  track.addEventListener('mouseenter', () => (hovering = true));
-  track.addEventListener('mouseleave', () => (hovering = false));
-  track.addEventListener('focusin', () => (focused = true));
-  track.addEventListener('focusout', () => (focused = false));
-  track.addEventListener('scroll', edges, { passive: true });
-  new ResizeObserver(edges).observe(track);
-  new IntersectionObserver(([e]) => (onScreen = e.isIntersecting)).observe(track);
-  if (!playing) play.textContent = 'Play';
-  play.hidden = reduced.matches;
-  edges();
+}
 
-  setInterval(() => {
-    if (!playing || hovering || focused || !onScreen || document.hidden) return;
-    if (track.classList.contains('at-end')) direction = -1;
-    if (track.classList.contains('at-start')) direction = 1;
-    go(direction);
-  }, 5000);
+function citySearch() {
+  const input = $<HTMLInputElement>('[data-city-search]');
+  input.addEventListener('input', () => {
+    const term = input.value.trim().toLowerCase();
+    let found = 0;
+    $$('[data-county]').forEach((county) => {
+      let here = 0;
+      $$('li', county).forEach((li) => {
+        const hit = (li.textContent ?? '').toLowerCase().includes(term);
+        li.hidden = !hit;
+        if (hit) here++;
+      });
+      county.hidden = !here;
+      found += here;
+    });
+    $('[data-no-city]').hidden = found > 0;
+  });
 }
 
 function el(tag: string, text = '', cls = ''): HTMLElement {

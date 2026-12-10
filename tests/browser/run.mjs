@@ -21,7 +21,7 @@ const pick = (name, v) => b.click(`input[name="${name}"][value="${v}"]`);
 const next = () => b.click('[data-panel]:not([hidden]) [data-next]');
 const back = () => b.click('[data-panel]:not([hidden]) [data-back]');
 const overflow = async (label) => {
-  const r = await b.js(`(()=>{const W=document.documentElement.clientWidth;const bad=[...document.querySelectorAll('body *')].filter(e=>{if(!e.getClientRects().length||e.closest('.marquee,.car-track,[hidden],.hp,.sr-only'))return false;const r=e.getBoundingClientRect();return r.width>0&&(r.right>W+1||r.left<-1)}).map(e=>e.tagName+'.'+e.className).slice(0,4);const clip=[...document.querySelectorAll('button,.btn,input:not([type=radio],[type=file],[type=checkbox]),select')].filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+2).map(e=>e.outerHTML.slice(0,60));return {sw:document.documentElement.scrollWidth,W,bad,clip}})()`);
+  const r = await b.js(`(()=>{const W=document.documentElement.clientWidth;const bad=[...document.querySelectorAll('body *')].filter(e=>{if(!e.getClientRects().length||e.closest('.review-list,[hidden],.hp,.sr-only'))return false;const r=e.getBoundingClientRect();return r.width>0&&(r.right>W+1||r.left<-1)}).map(e=>e.tagName+'.'+e.className).slice(0,4);const clip=[...document.querySelectorAll('button,.btn,input:not([type=radio],[type=file],[type=checkbox]),select')].filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+2).map(e=>e.outerHTML.slice(0,60));return {sw:document.documentElement.scrollWidth,W,bad,clip}})()`);
   ok(r.sw <= r.W && !r.bad.length && !r.clip.length, `overflow ${label}: ${JSON.stringify(r)}`);
 };
 const contact = async () => { for (const [n, v] of [['firstName', 'Test'], ['lastName', 'Person'], ['email', 'test@example.test'], ['phone', '2065550100']]) await b.type(`input[name="${n}"]`, v); await b.click('input[name="consent"]'); await next(); };
@@ -132,31 +132,43 @@ async widths() {
     await fresh(w); await pick('primary', 'gutter'); await next(); await overflow(`gutter ${w}`);
   }
 },
-async carousel() {
+async reviewsAndAreas() {
   await mode('test');
-  const q = (js) => b.js(`(()=>{const t=document.querySelector('[data-track]');${js}})()`);
-  const metrics = () => q(`const r=t.getBoundingClientRect();const items=[...t.children];const vis=items.filter(i=>{const x=i.getBoundingClientRect();return x.left>=r.left-1&&x.right<=r.right+1});return {left:t.scrollLeft,full:vis.length,rows:new Set(items.map(i=>i.offsetTop)).size,widths:new Set(items.map(i=>i.offsetWidth)).size,heights:new Set(items.map(i=>i.offsetHeight)).size,clipped:items.filter(i=>i.scrollHeight>i.clientHeight+1||i.scrollWidth>i.clientWidth+1).length,page:document.documentElement.scrollWidth-document.documentElement.clientWidth,pad:vis[0]?Math.round(vis[0].getBoundingClientRect().left-r.left):-1}`);
-  for (const [w, perView, rows] of [[1440, 6, 2], [768, 4, 2], [390, 1, 1], [320, 1, 1]]) {
-    await fresh(w); await q(`t.scrollIntoView({block:'center'})`); await b.sleep(300);
-    let m = await metrics();
-    ok(m.full === perView && m.rows === rows && m.widths === 1 && m.heights === 1 && !m.clipped && !m.page, `carousel layout ${w}: ${JSON.stringify(m)}`);
-    ok(await q(`return t.classList.contains('at-start') && !t.classList.contains('at-end')`), `fade state at start ${w}`);
-    await b.click('[data-car="next"]'); await b.sleep(900); const after = await metrics();
-    ok(after.left > m.left && after.full === perView && after.pad === (w > 600 ? 44 : 24), `next snaps ${w}: ${JSON.stringify(after)}`);
-    ok(await q(`return !t.classList.contains('at-start')`), `left fade appears ${w}`);
-    await b.click('[data-car="prev"]'); await b.sleep(900); ok((await metrics()).left <= 2, `prev returns ${w}`);
+  const metrics = () => b.js(`(()=>{const l=document.querySelector('[data-reviews]');const r=l.getBoundingClientRect();const items=[...l.children].filter(i=>i.getClientRects().length);const inside=items.filter(i=>{const x=i.getBoundingClientRect();return x.left>=r.left-1&&x.right<=r.right+1});const cut=items.filter(i=>{const x=i.getBoundingClientRect();return x.left<r.right-1&&x.right>r.right+1});return {shown:items.length,inside:inside.length,cut:cut.length,widths:new Set(items.map(i=>i.offsetWidth)).size,heights:new Set(items.map(i=>i.offsetHeight)).size,clipped:items.filter(i=>i.scrollHeight>i.clientHeight+1||i.scrollWidth>i.clientWidth+1).length,left:l.scrollLeft}})()`);
+  for (const w of [1440, 1024, 768]) {
+    await fresh(w);
+    const m = await metrics();
+    ok(m.shown === 6 && m.inside === 6 && !m.cut && m.widths === 1 && m.heights === 1 && !m.clipped, `review grid ${w}: ${JSON.stringify(m)}`);
+    await b.click('[data-more-reviews]');
+    const all = await metrics();
+    ok(all.shown === 11 && !all.clipped && all.heights === 1, `all reviews ${w}: ${JSON.stringify(all)}`);
+    await b.click('[data-more-reviews]');
+    ok((await metrics()).shown === 6, `fewer again ${w}`);
   }
-  await q(`t.scrollLeft=t.scrollWidth`); await b.sleep(500);
-  ok(await q(`return t.classList.contains('at-end') && document.querySelector('[data-car=next]').disabled`), 'end state');
-  // Reduced motion (set for this whole run): no auto-advance, no play button.
-  await fresh(390); ok(await b.js(`document.querySelector('[data-car="play"]').hidden`), 'no autoplay control with reduced motion');
-  await b.send('Emulation.setEmulatedMedia', { features: [] });
-  await fresh(1440); await q(`t.scrollIntoView({block:'center'})`);
-  await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 }); await b.sleep(6000);
-  ok((await metrics()).left > 0, 'auto-advances with motion allowed');
-  await b.click('[data-car="play"]'); await b.sleep(900); const held = (await metrics()).left; await b.sleep(5600);
-  ok((await metrics()).left === held && (await text('[data-car="play"]')) === 'Play', 'pause holds');
-  await b.send('Emulation.setEmulatedMedia', { features: reducedMotion });
+  for (const w of [390, 320]) {
+    await fresh(w);
+    await b.js(`document.querySelector('[data-reviews]').scrollIntoView({block:'center'})`);
+    const m = await metrics();
+    ok(m.shown === 11 && m.inside === 1 && !m.cut && m.widths === 1 && !m.clipped, `swipe row ${w}: ${JSON.stringify(m)}`);
+    await b.js(`document.querySelector('[data-reviews]').scrollBy({left: 200})`);
+    await b.sleep(700);
+    const next = await metrics();
+    ok(next.left > 0 && next.inside === 1 && !next.cut, `snaps ${w}: ${JSON.stringify(next)}`);
+  }
+  await fresh(1440);
+  await b.sleep(1500);
+  ok((await metrics()).left === 0, 'nothing moves by itself');
+  const body = await b.js(`document.body.innerText`);
+  ok(!/Google Guaranteed|Top Pro|satisfaction guaranteed|verified customer|Contractor Arsenal/i.test(body), 'no unverified credential or agency text');
+  ok(!(await b.js(`!!document.querySelector('a[href*="contractorarsenal"], img[src*="badge-google"], img[src*="badge-toppro"]')`)), 'no agency link or removed badge');
+  ok((await b.js(`document.querySelectorAll('.review').length`)) === 11 && (await b.js(`[...document.querySelectorAll('.who')].every(w=>w.textContent.includes('Google review'))`)), '11 sourced reviews');
+  ok(await b.js(`document.querySelector('.price-card .demo').textContent.includes('Demonstration')`), 'demo pricing label');
+  const cities = await b.js(`[...document.querySelectorAll('[data-county] li')].map(li=>li.textContent)`);
+  ok(cities.length === new Set(cities).size && !cities.some((c) => /La Conner|Concrete|Lyman|Hamilton/.test(c)), 'no duplicate or unconfirmed city');
+  await b.type('[data-city-search]', 'ever');
+  ok((await b.js(`[...document.querySelectorAll('[data-county] li')].filter(l=>l.getClientRects().length).map(l=>l.textContent).join()`)) === 'Everett', 'city search');
+  await b.type('[data-city-search]', 'tacoma');
+  ok(await b.js(`!document.querySelector('[data-no-city]').hidden`), 'unknown city message');
 },
 async touch() {
   await mode('test'); await b.send('Emulation.setTouchEmulationEnabled', { enabled: true });
@@ -177,16 +189,14 @@ async touch() {
   ok(Number(await pos()) > 70, `horizontal drag moves divider (${await pos()})`);
   await tap('label:has(input[name="roofType"][value="tile"])');
   ok((await b.js(`document.querySelector('input#roofSqft').value`)) === '3000' && (await total()) !== '$0', 'changing roof type keeps size');
-  await tap('[data-nudge="roofSqft"][data-dir="1"]'); ok((await b.js(`document.querySelector('input#roofSqft').value`)) === '3050', 'plus button');
-  await tap('[data-nudge="roofSqft"][data-dir="-1"]'); ok((await b.js(`document.querySelector('input#roofSqft').value`)) === '3000', 'minus button');
   ok((await b.js(`document.querySelector('input#roofSqft').inputMode`)) === 'numeric', 'numeric keyboard');
-  await b.type('input#roofSqft', '20'); await b.key('Tab', 'Tab', 9); ok(await b.js(`document.querySelector('[data-range-note="roofSqft"]').classList.contains('warn')`), 'range warning');
+  await b.type('input#roofSqft', '20'); await b.key('Tab', 'Tab', 9); ok(await b.js(`!document.querySelector('[data-range-note="roofSqft"]').hidden`), 'range warning');
   const bar = () => b.js(`getComputedStyle(document.querySelector('[data-mobile-bar]')).display`);
   await b.js(`document.activeElement.blur()`); await centre('.compare-frame'); await b.sleep(300); ok((await bar()) === 'flex', 'bar visible mid-form');
   await b.js(`document.querySelector('input#roofSqft').focus()`); await b.sleep(100); ok((await bar()) === 'none', 'bar hidden while typing');
   await b.js(`document.activeElement.blur()`); await centre('.price-card [data-total]'); await b.sleep(400); ok((await bar()) === 'none', 'bar hidden at price card');
   // Every visible control is comfortably tappable.
-  const small = await b.js(`[...document.querySelectorAll('#start button, #start .card, .yesno span, .consent, .car-controls button, summary, .rate-card a')].filter(e=>e.getClientRects().length).map(e=>[e.getBoundingClientRect(),e.textContent.trim().slice(0,20)]).filter(([r])=>r.height<44||r.width<44).map(([r,t])=>t+' '+Math.round(r.width)+'x'+Math.round(r.height))`);
+  const small = await b.js(`[...document.querySelectorAll('#start button, #start .card, .yesno span, .consent, .more-reviews, summary, .rate-card a')].filter(e=>e.getClientRects().length).map(e=>[e.getBoundingClientRect(),e.textContent.trim().slice(0,20)]).filter(([r])=>r.height<44||r.width<44).map(([r,t])=>t+' '+Math.round(r.width)+'x'+Math.round(r.height))`);
   ok(!small.length, 'tap targets: ' + small.join(', '));
   await tap('[data-panel="2"] [data-next]'); await tap('[data-panel="3"] [data-next]'); await tap('[data-panel="4"] [data-next]');
   ok(await b.js(`(()=>{const e=document.querySelector('[data-error="firstName"]'),i=document.querySelector('[name=firstName]');const a=e.getBoundingClientRect(),c=i.getBoundingClientRect();return !!e.textContent&&a.top>=c.bottom-1&&a.top-c.bottom<24})()`), 'error sits under its field');

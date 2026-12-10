@@ -10,7 +10,6 @@ import '@fontsource/saira-condensed/800.css';
 import '../../styles/book.css';
 import { PRICING } from '../../lib/booking/config.ts';
 import { SERVICE_AREAS } from '../../lib/booking/areas.ts';
-import reviews from '../../lib/booking/reviews.json';
 import faq from '../../lib/booking/faq.json';
 
 const open = PRICING.approved || process.env.CF_PAGES_BRANCH !== 'main';
@@ -18,20 +17,15 @@ const img = (n: string) => `/images/book/${n}.webp`;
 const phone = '(206) 474-5996';
 const tel = 'tel:+12064745996';
 const { roofSqft, gutterFeet } = PRICING.limits;
-// A quote is only labelled "Google review" if it matches one published on the main site.
-const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
-const siteGoogle = new Set(
-  (await getCollection('reviews', (r) => r.data.published && r.data.reviewSource === 'google')).map((r) => norm(r.data.reviewText))
-);
-const quotes = reviews.map((r) => ({ ...r, matched: siteGoogle.has(norm(r.quote)) }));
-const matchedCount = quotes.filter((q) => q.matched).length;
+// Only testimonials already published on the main site with a Google source, shown with the site's own wording.
+const REVIEW_IDS = ['joe-hansen', 'antonia-pio', 'nhat-le', 'marcio-da-silva', 'susan-malin', 'surendra-n', 'silver-beard', 'mike-raum', 'sagar-yele', 'xi-zheng', 'thao-luanglath'];
+const published = await getCollection('reviews', (r) => r.data.published && r.data.reviewSource === 'google');
+const shortName = (full: string) => {
+  const parts = full.trim().split(/\s+/);
+  return parts.length > 1 ? `${parts[0]} ${parts.at(-1)![0]}.` : full;
+};
+const quotes = REVIEW_IDS.flatMap((id) => published.filter((r) => r.id === id)).map((r) => ({ name: shortName(r.data.customerName), quote: r.data.reviewText.trim() }));
 const pending = !PRICING.approved;
-const badges = [
-  { src: img('badge-gaf'), alt: 'GAF Master Elite residential roofing contractor', w: 98, h: 94 },
-  { src: img('badge-google'), alt: 'Google Guaranteed', w: 190, h: 68 },
-  { src: img('badge-toppro'), alt: 'Thumbtack Top Pro', w: 76, h: 82 },
-  { src: img('badge-satisfaction'), alt: '100% satisfaction guaranteed', w: 78, h: 80 },
-];
 const services = [
   { id: 'roof', img: 'svc-roof', name: 'Roof cleaning', text: 'Moss removed, gutters and downspouts cleaned, roof check' },
   { id: 'gutter', img: 'svc-gutter', name: 'Gutter & downspout cleaning', text: 'Gutters cleaned inside and out, downspouts flushed' },
@@ -99,15 +93,9 @@ const estimateNote = "Your price is a rough estimate based on the details you en
                 <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M9 14l2 2 4-4"/></svg><span><strong>Trained in roof-safe cleaning</strong>the right method for your roof</span></li>
                 <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><span><strong>We spot problems</strong>and tell you what we find</span></li>
               </ul>
+              <img class="hero-badge" src={img('badge-gaf')} alt="GAF Master Elite residential roofing contractor badge" width="98" height="94" />
             </div>
             <img class="hero-logo" src="/images/book/logo-bear.png" alt="JBA Roofing and Remodeling" width="560" height="483" />
-          </div>
-          <div class="wrap marquee badges">
-            <div class="track">
-              {[0, 1, 2, 3].map((copy) => badges.map((b) => (
-                <span class="badge" aria-hidden={copy ? 'true' : undefined}><img src={b.src} alt={copy ? '' : b.alt} width={b.w} height={b.h} /></span>
-              )))}
-            </div>
           </div>
         </section>
 
@@ -261,6 +249,7 @@ const estimateNote = "Your price is a rough estimate based on the details you en
             <aside class="price-card" id="price-anchor" aria-label="Your price">
               <p class="muted">Your price</p>
               <p class="price" data-total>$0</p>
+              {pending && <p class="demo">Demonstration pricing, not yet approved by JBA</p>}
               <div class="included-box" data-included></div>
               <dl class="lines" data-lines></dl>
               <div class="notes" data-notes></div>
@@ -324,8 +313,8 @@ const estimateNote = "Your price is a rough estimate based on the details you en
               </fieldset>
               <div class="size">
                 <label for="roofSqft">How big is your roof?</label>
-                <div class="size-input"><button type="button" data-nudge="roofSqft" data-dir="-1" aria-label="Decrease roof size">−</button><input id="roofSqft" type="number" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} inputmode="numeric" aria-describedby="roofSqft-range" /><button type="button" data-nudge="roofSqft" data-dir="1" aria-label="Increase roof size">+</button><span>sq ft (entered by you)</span></div>
-              <p class="range-note" id="roofSqft-range" data-range-note="roofSqft">500 to 6,000 sq ft</p>
+                <div class="size-input"><input id="roofSqft" type="number" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} inputmode="numeric" aria-describedby="roofSqft-range" /><span>sq ft (entered by you)</span></div>
+              <p class="range-note" id="roofSqft-range" data-range-note="roofSqft" hidden>The online range is 500 to 6,000 sq ft.</p>
                 <input type="range" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} aria-label="Roof size in square feet" />
                 <div class="ticks" aria-hidden="true"><span>500</span><span>2,000</span><span>4,000</span><span>6,000</span></div>
                 <p class="hint"><span data-show="flatRoof">Not sure? A flat roof is usually close to the floor area under it, plus any overhang. </span>{estimateNote}</p>
@@ -338,6 +327,7 @@ const estimateNote = "Your price is a rough estimate based on the details you en
                 </div>
                 <div class="program" data-show="program">
                   <p class="eyebrow">Only with the Roof Program</p>
+                  {pending && <p class="demo">Demonstration terms and prices, not yet approved by JBA</p>}
                   <p>Simple signup. Card on file. Pay <strong>only</strong> when we visit. No monthly payments.</p>
                   <div class="cards two compact">
                     <label class="card"><input type="radio" name="program" value="annual" /><span class="card-body"><strong>Annual Care</strong><span>1 visit each year</span></span></label>
@@ -384,8 +374,8 @@ const estimateNote = "Your price is a rough estimate based on the details you en
           <div data-block="length">
             <div class="size">
               <label for="gutterFeet">Gutter length</label>
-              <div class="size-input"><button type="button" data-nudge="gutterFeet" data-dir="-1" aria-label="Decrease gutter length">−</button><input id="gutterFeet" type="number" data-num="gutterFeet" min={gutterFeet.min} max={gutterFeet.max} step={gutterFeet.step} inputmode="numeric" aria-describedby="gutterFeet-range" /><button type="button" data-nudge="gutterFeet" data-dir="1" aria-label="Increase gutter length">+</button><span>linear feet</span></div>
-              <p class="range-note" id="gutterFeet-range" data-range-note="gutterFeet">50 to 400 feet</p>
+              <div class="size-input"><input id="gutterFeet" type="number" data-num="gutterFeet" min={gutterFeet.min} max={gutterFeet.max} step={gutterFeet.step} inputmode="numeric" aria-describedby="gutterFeet-range" /><span>linear feet</span></div>
+              <p class="range-note" id="gutterFeet-range" data-range-note="gutterFeet" hidden>The online range is 50 to 400 feet.</p>
               <input type="range" data-num="gutterFeet" min={gutterFeet.min} max={gutterFeet.max} step={gutterFeet.step} aria-label="Gutter length in feet" />
               <div class="ticks" aria-hidden="true"><span>50</span><span>150</span><span>275</span><span>400</span></div>
               <p class="hint">{estimateNote}</p>
@@ -393,31 +383,25 @@ const estimateNote = "Your price is a rough estimate based on the details you en
           </div>
         </div>
 
-        <section class="wrap panel reviews-block" aria-labelledby="reviews-title">
-          <p class="eyebrow">Reviews</p>
-          <h2 id="reviews-title">What customers say</h2>
+        <section class="wrap reviews-block" aria-labelledby="reviews-title">
+          <h2 id="reviews-title" class="sr-only">Customer reviews</h2>
           <div class="ratings">
-            <article class="rate-card"><p class="google" aria-label="Google"><i>G</i><i>o</i><i>o</i><i>g</i><i>l</i><i>e</i> <small>Business Profile</small></p><p class="score">5.0 <span class="stars">★★★★★</span></p><p>111 Google reviews · Roofing contractor in Snohomish County</p>{pending && <p class="pending">Total not yet confirmed</p>}<a href="https://share.google/cOnfmhhpf3sJt1Plg" target="_blank" rel="noopener noreferrer">Read Google reviews →</a></article>
+            <article class="rate-card"><p class="google" aria-label="Google"><i>G</i><i>o</i><i>o</i><i>g</i><i>l</i><i>e</i> <small>Business Profile</small></p><p class="score">5.0 <span class="stars">★★★★★</span></p><p>111 Google reviews · Roofing contractor in Snohomish County</p><a href="https://share.google/cOnfmhhpf3sJt1Plg" target="_blank" rel="noopener noreferrer">Read Google reviews →</a></article>
             <article class="rate-card"><p class="thumbtack">Thumbtack <small>Licensed</small></p><p class="score">4.9 <span class="stars">★★★★★</span></p><p>Excellent · 465 Thumbtack reviews</p><a href="https://www.thumbtack.com/wa/seattle/house-cleaning/jba-roofing-remodeling-llc/service/457897492610908183" target="_blank" rel="noopener noreferrer">Read Thumbtack reviews →</a></article>
-            <article class="rate-card gold"><p>Across both</p><p class="score">576</p><p>customer reviews</p>{pending && <p class="pending">Includes the unconfirmed Google total</p>}</article>
+            <article class="rate-card gold"><p>Across both</p><p class="score">576</p><p>customer reviews</p></article>
           </div>
-          <div class="carousel" data-carousel role="region" aria-roledescription="carousel" aria-label="Customer review quotes">
-            <ul class="car-track at-start" tabindex="0" data-track>
-              {quotes.map((r) => (
-                <li class="review">
-                  <span class="stars" role="img" aria-label="5 stars">★★★★★</span>
-                  <blockquote>{r.quote}</blockquote>
-                  <p class="who"><span class="avatar" aria-hidden="true">{r.name[0]}</span><span><strong>{r.name}</strong>{r.matched ? 'Google review' : 'Customer review'}</span></p>
-                </li>
-              ))}
-            </ul>
-            <div class="car-controls">
-              <button type="button" data-car="prev" aria-label="Previous reviews">‹</button>
-              <button type="button" class="car-play" data-car="play">Pause</button>
-              <button type="button" data-car="next" aria-label="Next reviews">›</button>
-            </div>
-          </div>
-          {pending && <p class="hint center">{matchedCount} of {quotes.length} quotes match Google reviews published on jbaroofpro.com. The source of the others is still to be confirmed.</p>}
+          <p class="checked">Review totals checked December 10, 2026.</p>
+          <ul class="review-list" tabindex="0" aria-label="Google review quotes" data-reviews>
+            {quotes.map((r, i) => (
+              <li class:list={['review', { extra: i >= 6 }]}>
+                <span class="stars" role="img" aria-label="5 stars">★★★★★</span>
+                <blockquote>{r.quote}</blockquote>
+                <p class="who"><span class="avatar" aria-hidden="true">{r.name[0]}</span><span><strong>{r.name}</strong>Google review</span></p>
+              </li>
+            ))}
+          </ul>
+          <p class="swipe-hint">Swipe for more reviews</p>
+          <button type="button" class="btn btn-ghost more-reviews" aria-expanded="false" data-more-reviews>Show all {quotes.length} reviews</button>
         </section>
 
         <section class="wrap faq">
@@ -426,12 +410,12 @@ const estimateNote = "Your price is a rough estimate based on the details you en
           {faq.map((f) => (<details><summary>{f.q}</summary><p>{f.a}</p></details>))}
         </section>
 
-        <section class="wrap panel areas">
+        <section class="wrap panel areas" aria-labelledby="areas-title">
           <p class="eyebrow">Service area</p>
-          <h2>Areas we serve</h2>
+          <h2 id="areas-title">Areas we serve</h2>
           <input type="search" placeholder="Type your city" aria-label="Search cities" data-city-search />
           <div class="counties">
-            {SERVICE_AREAS.map((a) => (<div><h3>{a.county}</h3><ul>{a.cities.map((c) => <li>{c}</li>)}</ul></div>))}
+            {SERVICE_AREAS.map((a) => (<div class="county" data-county><h3>{a.county}</h3><ul>{a.cities.map((c) => <li>{c}</li>)}</ul></div>))}
           </div>
           <p class="muted" data-no-city hidden>Don't see your city? Call us and ask.</p>
           <div class="nav"><a class="btn btn-gold" href={tel}>Call {phone}</a><a class="btn btn-ghost" href="sms:+12064745996">Text {phone}</a></div>
@@ -445,11 +429,10 @@ const estimateNote = "Your price is a rough estimate based on the details you en
       <p>Serving Snohomish County, North King County and Skagit County</p>
       <p><a href={tel}>{phone}</a> · <a href="/">jbaroofpro.com</a></p>
       <p><a href="/assessment/">Prefer the standard form? Book an assessment</a></p>
-      <p class="credit">Website by <a href="https://contractorarsenal.com" target="_blank" rel="noopener noreferrer">Contractor Arsenal</a></p>
     </footer>
 
     {open && (
-      <a class="mobile-bar" href="#price-anchor" data-mobile-bar hidden><span>Your price<small>See breakdown</small></span><strong data-total>$0</strong></a>
+      <a class="mobile-bar" href="#price-anchor" data-mobile-bar hidden><span>Your price</span><strong data-total>$0</strong></a>
     )}
 
     <script>

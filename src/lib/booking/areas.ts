@@ -1,8 +1,11 @@
-/** City list shown by the reference app. NOT yet reconciled with JBA's confirmed coverage. */
+/**
+ * King and Snohomish county cities plus the Skagit cities JBA has confirmed (see global.yaml
+ * structuredServiceAreas). Bothell straddles two counties and is listed once.
+ */
 export const SERVICE_AREAS: { county: string; cities: string[] }[] = [
   { county: 'Snohomish County', cities: ['Arlington', 'Bothell', 'Brier', 'Darrington', 'Edmonds', 'Everett', 'Gold Bar', 'Granite Falls', 'Index', 'Lake Stevens', 'Lynnwood', 'Marysville', 'Mill Creek', 'Monroe', 'Mountlake Terrace', 'Mukilteo', 'Snohomish', 'Stanwood', 'Sultan', 'Woodway'] },
-  { county: 'North King County', cities: ['Shoreline', 'Lake Forest Park', 'Kenmore', 'Bothell', 'Woodinville', 'Kirkland', 'Redmond', 'Duvall', 'Carnation', 'Sammamish'] },
-  { county: 'Skagit County', cities: ['Anacortes', 'Burlington', 'Mount Vernon', 'Sedro-Woolley', 'La Conner', 'Concrete', 'Lyman', 'Hamilton'] },
+  { county: 'North King County', cities: ['Carnation', 'Duvall', 'Kenmore', 'Kirkland', 'Lake Forest Park', 'Redmond', 'Sammamish', 'Shoreline', 'Woodinville'] },
+  { county: 'Skagit County', cities: ['Anacortes', 'Burlington', 'Mount Vernon', 'Sedro-Woolley'] },
 ];
 
 /** True when the typed address names a listed city. A miss only flags the request for review. */
