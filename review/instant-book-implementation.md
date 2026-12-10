@@ -1,0 +1,121 @@
+# Instant Book: implementation record
+
+Status: **staging only.** Not merged, not linked from the production site, pricing not approved.
+Branch `feat/instant-book`. Route `/book/`. Date: 2026-12-10.
+
+## Reference
+
+The original app link could not be opened (page not found / access denied). The build follows two things supplied by the project owner: a 2 minute 26 second screen recording of the app, and a Markdown export of its text. Neither is committed.
+
+The recording does not show every state. Unseen states follow the text export or the brief, and are listed under "Differences".
+
+## Design requirements met
+
+Black, charcoal, gold and white; bear logo; condensed headlines (Saira Condensed, new dependency) with Inter body text; image service cards with gold selected borders and hover lift; five-segment progress bar; sticky price card on desktop and bottom price bar on mobile; interactive before/after slider; scrolling badge and review rows (paused on hover/focus, still under reduced motion); FAQ accordion; city search.
+
+## Files
+
+| Path | Purpose |
+|---|---|
+| `src/pages/book/index.astro` | Page. Standalone: does not use `BaseLayout`, so no analytics or tag scripts load |
+| `src/styles/book.css` | Styles, scoped to this page |
+| `src/lib/booking/config.ts` | All rates, discounts, limits, dates and windows |
+| `src/lib/booking/pricing.ts` | Pricing engine, used by page and server |
+| `src/lib/booking/validate.ts` | Shared validation |
+| `src/lib/booking/client.ts` | Browser controller |
+| `src/lib/booking/areas.ts`, `reviews.json`, `faq.json` | Content from the reference |
+| `functions/api/book.ts` | Server intake |
+| `public/images/book/` | Images recovered from the recording |
+| `tests/booking/` | `npm run test:booking` |
+| `astro.config.mjs` | `/book/` left out of the sitemap |
+
+## Flow
+
+Service, details, add-ons, contact, date and request, result. State is held in memory only: nothing goes in the URL, browser storage or analytics. A refresh starts over. Browser Back moves one step.
+
+## Pricing rules
+
+Roof price = square feet × material rate × moss × pitch (not flat roofs) × stories, rounded down to $5. Discounts round to the nearest $5. Gutter cleaning is never charged alongside roof cleaning or guard installation, which both include it. 3-story homes get no price and go to phone or a quote request. All figures and their status are in `instant-book-pricing-approval.md`. The engine reproduces every price visible in the recording, including the $3,820 bundle.
+
+## Server and delivery
+
+`POST /api/book` checks origin, content type, size, a honeypot, a rate limit, every choice and field, the date, and photos (up to 6, 6 MB, checked by file signature). It recalculates the price and rejects a mismatch. It logs no customer data.
+
+| State | Behaviour |
+|---|---|
+| No store bound (current staging) | **Test mode.** Validated, then discarded. Page says nothing was sent and nothing was booked |
+| `BOOKING_KV` bound | Stored for 90 days with a reference; success only after the write succeeds |
+| Not a preview host while pricing is unapproved | Refused |
+| Production build while pricing is unapproved | Page shows "not open yet" and the phone number |
+
+**No notification of any kind is sent.** Storage alone would not tell JBA a request arrived.
+
+Why not Web3Forms alone: it posts straight from the browser, so the server cannot re-check the price or the request. Recommended for launch: this function, plus storage, plus one email provider.
+
+## Satellite measurement
+
+Not connected. The page shows the reference's own "isn't available" message and takes manual square footage, labelled "entered by you". No result is ever labelled satellite-verified.
+
+Google options, from Google's published pages read on 2026-12-10 (list prices, USD):
+
+| Service | Price per 1,000 | Free per month |
+|---|---|---|
+| Solar API, Building Insights | $10.00 | 10,000 |
+| Places Autocomplete requests | $2.83 | 10,000 |
+| Geocoding | $5.00 | 10,000 |
+
+Building Insights returns roof segment area and pitch. Google's pages give no accuracy percentage and say nothing about moss or number of stories. Washington coverage could not be read from the coverage map, and a location can return "not found". It needs a billing account, a server-side key, and a spot check against JBA's own measurements on known roofs before any figure is trusted.
+
+Storage and email free tiers (Cloudflare, Resend, same date): Workers KV 1,000 writes a day (each photo is a write) with values up to 25 MiB; Resend 100 emails a day, 3,000 a month.
+
+## Test results
+
+- Engine and server: 12 tests pass.
+- Headless Chrome against the built page and the real function: 100 checks in 8 scenarios pass (roof only, gutter only, guards only, roof + guards, recurring, 3-story, missing satellite, out-of-area address, failed storage, failed network, unavailable date, double submit, back/forward, keyboard).
+- Widths 320, 390, 768, 1024, 1440: no horizontal overflow or clipped controls.
+- `npm run build` (with `astro check`): 0 errors.
+- Not tested: Safari, Firefox, real phones, screen readers.
+
+## Differences from the reference
+
+- Hero photo is a JBA project photo; the original could not be recovered.
+- Images are low-resolution crops from the recording. No gutter before/after slider (images missing).
+- Added: staging banner and notes, consent checkbox, "send a quote request" for 3-story homes, light/moderate/heavy choice for pitched roofs, extra arrival windows, footer link to the existing assessment form, footer attribution.
+- Changed wording: "Request this date" instead of "Book for"; "Booking request received" instead of "You're booked in"; removed "about 95% accurate"; removed the promise to email and text the quote.
+- "Program details & cancellation" holds a placeholder; the recording never opens it.
+
+## Missing assets
+
+Original logo-badge, GAF/Google/Top Pro badges, three service images, three roof images, mesh guard image, gutter before/after, hero photo.
+
+## Limitations before launch
+
+1. No delivery or notification.
+2. No crew calendar, so no double-booking protection. Requests are not appointments.
+3. Rate limit is per server instance. Needs a Cloudflare rate-limit rule and ideally Turnstile.
+4. Duplicate protection is per server instance.
+5. City matching is a simple text check; it only flags, never blocks.
+6. Consent wording, terms and privacy policy need review before texting anyone.
+7. Third-party badges need permission and current proof of status.
+
+## Client feedback
+
+None yet.
+
+## Launch checklist
+
+- [ ] Pricing approval sheet completed; update `config.ts`, set `approved: true`
+- [ ] Every statement and badge confirmed or removed
+- [ ] City list reconciled with confirmed coverage
+- [ ] Original images supplied
+- [ ] Storage bound, notification built and tested to an approved address
+- [ ] Rate-limit rule; Turnstile
+- [ ] Privacy policy and consent reviewed
+- [ ] Decide analytics for `/book/`
+- [ ] Decide whether and which CTAs point to `/book/`
+- [ ] Safari and real-phone test
+- [ ] Remove staging notes
+
+## Staging URL
+
+To be recorded in the pull request once Cloudflare builds the branch.

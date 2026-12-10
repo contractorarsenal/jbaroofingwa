@@ -1,0 +1,444 @@
+---
+// Instant Book (staging). Recreates the reference "Book Online · JBA" application.
+// Deliberately standalone: no BaseLayout, so no analytics or tag scripts run here.
+// See review/instant-book-implementation.md.
+import '@fontsource-variable/inter';
+import '@fontsource/saira-condensed/600.css';
+import '@fontsource/saira-condensed/700.css';
+import '@fontsource/saira-condensed/800.css';
+import '../../styles/book.css';
+import { PRICING } from '../../lib/booking/config.ts';
+import { SERVICE_AREAS } from '../../lib/booking/areas.ts';
+import reviews from '../../lib/booking/reviews.json';
+import faq from '../../lib/booking/faq.json';
+
+const open = PRICING.approved || process.env.CF_PAGES_BRANCH !== 'main';
+const img = (n: string) => `/images/book/${n}.webp`;
+const phone = '(206) 474-5996';
+const tel = 'tel:+12064745996';
+const { roofSqft, gutterFeet } = PRICING.limits;
+const rows = [reviews.slice(0, Math.ceil(reviews.length / 2)), reviews.slice(Math.ceil(reviews.length / 2))];
+const badges = [
+  { src: img('badge-gaf'), alt: 'GAF Master Elite residential roofing contractor', w: 98, h: 94 },
+  { src: img('badge-google'), alt: 'Google Guaranteed', w: 190, h: 68 },
+  { src: img('badge-toppro'), alt: 'Thumbtack Top Pro', w: 76, h: 82 },
+  { src: img('badge-satisfaction'), alt: '100% satisfaction guaranteed', w: 78, h: 80 },
+];
+const services = [
+  { id: 'roof', img: 'svc-roof', name: 'Roof cleaning', text: 'Moss removed, gutters and downspouts cleaned, roof check' },
+  { id: 'gutter', img: 'svc-gutter', name: 'Gutter & downspout cleaning', text: 'Gutters cleaned inside and out, downspouts flushed' },
+  { id: 'guards', img: 'svc-guards', name: 'Gutter guards', text: 'Guards installed, gutters and downspouts cleaned' },
+];
+const roofTypes = [
+  { id: 'flat', name: 'Flat roof', text: 'PVC, TPO or torch-down · almost level' },
+  { id: 'asphalt', name: 'Asphalt / Composition', text: 'Most common shingle roof' },
+  { id: 'tile', name: 'Slate & Tile', text: 'Slate, clay or concrete tiles' },
+];
+const pitches = [
+  { id: 'walkable', name: 'Walkable', text: '3/12 – 6/12 · gentle slope' },
+  { id: 'moderate', name: 'Moderate', text: '7/12 – 9/12 · noticeable slope' },
+  { id: 'steep', name: 'Steep', text: '10/12 – 12/12+ · hard to stand on' },
+];
+const mossLevels = [
+  { id: 'light', name: 'Light', text: 'Leaves, needles and a little moss along the edges' },
+  { id: 'moderate', name: 'Moderate', text: 'Leaves across the roof, moss in the seams and edges' },
+  { id: 'heavy', name: 'Heavy', text: 'Leaves and needles everywhere, dark stains and moss across the surface' },
+];
+const storyOptions = (last: string) => [
+  { v: 1, name: '1 story', text: 'Rambler' },
+  { v: 2, name: '2 stories', text: 'Most homes' },
+  { v: 3, name: '3 stories', text: last },
+];
+const estimateNote = "Your price is a rough estimate based on the details you enter. We'll review it and confirm with you before any work starts, and let you know if anything changes.";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Book Online · JBA</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    {!PRICING.approved && (
+      <p class="staging" role="note"><strong>Staging preview.</strong> Prices, discounts and review figures are not yet approved by JBA. Bookings are not sent.</p>
+    )}
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="#top">JBA <span>Roofing</span> &amp; Remodeling</a>
+        <a class="top-phone" href={tel}>{phone}</a>
+      </div>
+    </header>
+
+    {!open ? (
+      <main class="wrap closed">
+        <h1>Online booking isn't open yet</h1>
+        <p>Call us and we'll set up your visit.</p>
+        <a class="btn btn-gold" href={tel}>Call {phone}</a>
+      </main>
+    ) : (
+      <main id="top">
+        <section class="hero">
+          <div class="wrap hero-grid">
+            <div>
+              <p class="kicker">Roof cleaning · Gutter cleaning · Gutter guards</p>
+              <h1>Instant <span>Book</span></h1>
+              <p class="lead">Roof cleaning done by a real roofing company. Pick your service, see your price, and lock in a date online.</p>
+              <a class="btn btn-gold" href="#start">Get my price</a>
+              <ul class="trust">
+                <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.4 5 5.4.7-4 3.7 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.7 5.4-.7zM8 18v4l4-2 4 2v-4"/></svg><span><strong>GAF Master Elite®</strong>residential roofing contractor</span></li>
+                <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M9 14l2 2 4-4"/></svg><span><strong>Trained in roof-safe cleaning</strong>the right method for your roof</span></li>
+                <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><span><strong>We spot problems</strong>and tell you what we find</span></li>
+              </ul>
+            </div>
+            <img class="hero-logo" src="/images/book/logo-bear.png" alt="JBA Roofing and Remodeling" width="560" height="483" />
+          </div>
+          <div class="wrap marquee badges">
+            <div class="track">
+              {[0, 1, 2, 3].map((copy) => badges.map((b) => (
+                <span class="badge" aria-hidden={copy ? 'true' : undefined}><img src={b.src} alt={copy ? '' : b.alt} width={b.w} height={b.h} /></span>
+              )))}
+            </div>
+          </div>
+        </section>
+
+        <section id="start" class="wrap flow-wrap">
+          <noscript><p class="panel">Online pricing needs JavaScript. Please call {phone}.</p></noscript>
+          <ol class="progress" aria-label="Progress">{[1, 2, 3, 4, 5].map((n) => <li data-bar={n}><span class="sr-only">Step {n}</span></li>)}</ol>
+          <p class="sr-only" aria-live="polite" data-announce></p>
+
+          <div class="flow" data-step="1">
+            <form class="panel steps" novalidate autocomplete="on" data-form>
+              <div class="step" data-panel="1">
+                <p class="eyebrow">Start here</p>
+                <h2 tabindex="-1">What do you need?</h2>
+                <div class="cards three" role="radiogroup" aria-label="Service">
+                  {services.map((s) => (
+                    <label class="card service">
+                      <input type="radio" name="primary" value={s.id} />
+                      <img src={img(s.img)} alt="" width="350" height="262" />
+                      <span class="card-body"><strong>{s.name}</strong><span>{s.text}</span></span>
+                    </label>
+                  ))}
+                </div>
+                <div class="included-box" data-show="roofIncluded" hidden>
+                  <h3>What's included with roof cleaning</h3>
+                  <ul>
+                    <li>Moss removed from your roof</li>
+                    <li>Gutter &amp; downspout cleaning included</li>
+                    <li>A roofer checks your roof for damage</li>
+                    <li>Long-lasting anti-moss treatment on shingle roofs</li>
+                  </ul>
+                </div>
+                <button type="button" class="btn btn-gold block" data-next disabled>Next</button>
+              </div>
+
+              <div class="step" data-panel="2" hidden>
+                <div data-slot="primary">
+                  <div data-block="gutter">
+                    <p class="eyebrow">Gutter cleaning</p>
+                    <h2 tabindex="-1">How many feet of gutter?</h2>
+                    <img class="photo" src={img('svc-gutter')} alt="Gutter full of leaves being cleaned out" width="350" height="262" />
+                    <div data-slot="length"></div>
+                    <fieldset>
+                      <legend>How many stories is your home?</legend>
+                      <div class="cards three compact">
+                        {storyOptions('Call us for a quote').map((o) => (<label class="card"><input type="radio" name="s-gutter" data-key="stories" value={o.v} /><span class="card-body"><strong>{o.name}</strong><span>{o.text}</span></span></label>))}
+                      </div>
+                    </fieldset>
+                    <fieldset>
+                      <legend>How often?</legend>
+                      <div class="cards three compact">
+                        <label class="card"><input type="radio" name="frequency" value="once" /><span class="card-body"><strong>One time</strong><span>Single visit</span></span></label>
+                        <label class="card"><input type="radio" name="frequency" value="yearly" /><span class="card-body"><strong>Once a year</strong><span>Save 5% on every visit</span></span></label>
+                        <label class="card"><input type="radio" name="frequency" value="semiannual" /><span class="card-body"><strong>Every 6 months</strong><span>Spring + fall · save 15% on every visit</span></span></label>
+                      </div>
+                      <p class="hint"><strong>Save with a plan:</strong> 5% off every visit once a year, or 15% off every 6 months. Cancel anytime.</p>
+                    </fieldset>
+                  </div>
+                </div>
+                <div class="call-box" data-show="threeStory" hidden>
+                  <strong>3-story homes need a quick call first.</strong>
+                  <p>Taller homes need special ladders and safety setup, so we quote them by phone instead of booking online.</p>
+                  <a class="btn btn-gold block" href={tel}>Call {phone}</a>
+                  <button type="button" class="btn btn-ghost block" data-request-quote>Or send a quote request</button>
+                </div>
+                <div class="nav">
+                  <button type="button" class="btn btn-ghost" data-back>Back</button>
+                  <button type="button" class="btn btn-gold grow" data-next data-hide-three>Next</button>
+                </div>
+              </div>
+
+              <div class="step" data-panel="3" hidden>
+                <figure class="guard-figure" data-show="guardFigure">
+                  <img src={img('guards-mesh')} alt="" width="558" height="346" data-guard-img />
+                  <figcaption data-guard-caption></figcaption>
+                </figure>
+                <div class="upsell" data-upsell="roof">
+                  <p><strong>Add roof cleaning?</strong> Moss removal, gutters and downspouts cleaned, and a roofer checks your roof for damage. Add it and get <em>10% off</em> the roof cleaning.</p>
+                  <div class="yesno"><label><input type="radio" name="addRoof" value="yes" /><span>Yes, add it</span></label><label><input type="radio" name="addRoof" value="no" /><span>No thanks</span></label></div>
+                </div>
+                <div data-slot="addRoof"></div>
+                <div class="upsell" data-upsell="guards">
+                  <p><strong>Protect your gutters for good?</strong> <span data-guard-pitch></span></p>
+                  <div class="yesno"><label><input type="radio" name="addGuards" value="yes" /><span>Yes, add it</span></label><label><input type="radio" name="addGuards" value="no" /><span>No thanks</span></label></div>
+                </div>
+                <div data-slot="addGuards"></div>
+                <div class="call-box" data-show="threeStory" hidden>
+                  <strong>3-story homes need a quick call first.</strong>
+                  <p>Taller homes need special ladders and safety setup, so we quote them by phone instead of booking online.</p>
+                  <a class="btn btn-gold block" href={tel}>Call {phone}</a>
+                  <button type="button" class="btn btn-ghost block" data-request-quote>Or send a quote request</button>
+                </div>
+                <div class="nav">
+                  <button type="button" class="btn btn-ghost" data-back>Back</button>
+                  <button type="button" class="btn btn-gold grow" data-next data-hide-three>Continue to my price</button>
+                </div>
+              </div>
+
+              <div class="step" data-panel="4" hidden>
+                <p class="eyebrow">Last step</p>
+                <h2 tabindex="-1" data-contact-title>Where should we send your price?</h2>
+                <p class="muted" data-contact-intro>Fill this in so we can follow up about your quote. Your price shows up right after.</p>
+                <p class="staging-note">Staging test: nothing is emailed or texted. Please use made-up details.</p>
+                <div class="fields two">
+                  <label>First name<input name="firstName" autocomplete="given-name" required maxlength="60" /><small data-error="firstName"></small></label>
+                  <label>Last name<input name="lastName" autocomplete="family-name" required maxlength="60" /><small data-error="lastName"></small></label>
+                  <label>Email<input name="email" type="email" autocomplete="email" required maxlength="120" /><small data-error="email"></small></label>
+                  <label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="20" /><small data-error="phone"></small></label>
+                </div>
+                <label class="consent"><input type="checkbox" name="consent" /><span>I agree that JBA Roofing &amp; Remodeling can email and text me about this quote. Message and data rates may apply.</span></label>
+                <small class="error" data-error="consent"></small>
+                <button type="button" class="btn btn-gold block" data-next data-contact-button>Show my price</button>
+                <button type="button" class="btn btn-ghost" data-back>Back</button>
+              </div>
+
+              <div class="step" data-panel="5" hidden>
+                <div class="price-hero" data-price-hero></div>
+                <h2 tabindex="-1" data-date-title>Pick your date to book</h2>
+                <div class="fields">
+                  <label>Preferred date<input name="date" type="date" required /><small data-error="date"></small></label>
+                  <label>Service address<input name="address" autocomplete="street-address" required maxlength="200" placeholder="Street, city" /><small data-error="address"></small></label>
+                  <p class="hint warn" data-area-note hidden>This address isn't in a city on our list. We'll confirm we can serve it before booking.</p>
+                  <label>Arrival window<select name="window">{PRICING.booking.arrivalWindows.map((w) => <option>{w}</option>)}</select><small data-error="window"></small></label>
+                  <label>Notes (gate code, pets, etc.)<textarea name="notes" rows="3" maxlength="1000"></textarea><small data-error="notes"></small></label>
+                  <div>
+                    <p class="field-label">Add photos of your roof or gutters (optional)</p>
+                    <label class="dropzone" data-dropzone>
+                      <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple data-photos />
+                      <strong>Tap to add photos</strong>
+                      <span>Helps us check moss and debris before we arrive. Up to {PRICING.booking.maxPhotos} photos.</span>
+                    </label>
+                    <ul class="thumbs" data-thumbs></ul>
+                    <small class="error" data-error="photos"></small>
+                  </div>
+                </div>
+                <input class="hp" name="company_website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+                <p class="form-error" role="alert" data-form-error hidden></p>
+                <button type="submit" class="btn btn-gold block" data-submit>Request this date</button>
+                <p class="center"><strong>No credit card needed to book.</strong> <span class="muted">Roof Program members add a card at the first visit and pay only when we come out.</span></p>
+                <p class="staging-note center">Staging test: requests from this page aren't sent to JBA. Final price is confirmed after an on-site look.</p>
+                <button type="button" class="btn btn-ghost" data-back>Back</button>
+              </div>
+
+              <div class="step done" data-panel="6" hidden>
+                <h2 tabindex="-1" data-done-title></h2>
+                <p data-done-text></p>
+                <p class="ref">Reference <strong data-done-ref></strong></p>
+                <a class="btn btn-gold" href={tel}>Call {phone}</a>
+              </div>
+            </form>
+
+            <aside class="price-card" id="price-anchor" aria-label="Your price">
+              <p class="muted">Your price</p>
+              <p class="price" data-total>$0</p>
+              <div class="included-box" data-included></div>
+              <dl class="lines" data-lines></dl>
+              <div class="notes" data-notes></div>
+              <p class="rating"><span class="stars" aria-hidden="true">★★★★★</span> <strong>5.0</strong> Google (111) · <strong>4.9</strong> Thumbtack (465)</p>
+              <p class="bundle">Bundle and save: <strong>10% off</strong> gutter guards when you add them to roof cleaning. Gutter cleaning is already included.</p>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Field blocks. The script moves each into the step that needs it. -->
+        <div hidden data-parking>
+          <div data-block="roof">
+            <div class="moss-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg><p><strong>Moss grows fastest in our wet, shady months.</strong> Left alone, it lifts shingles and holds water against your roof. Removing it early costs less than fixing the damage later.</p></div>
+            <p class="eyebrow">Roof cleaning</p>
+            <h2 tabindex="-1">What type of roof do you have?</h2>
+            <p class="muted">Pick the one that looks most like yours.</p>
+            <div class="cards three roof-cards" role="radiogroup" aria-label="Roof type">
+              {roofTypes.map((r) => (
+                <label class="card"><input type="radio" name="roofType" value={r.id} /><img src={img(`roof-${r.id}`)} alt="" width="186" height="138" /><span class="card-body"><strong>{r.name}</strong><span>{r.text}</span></span></label>
+              ))}
+            </div>
+            <div data-show="roofChosen" hidden>
+              <figure class="compare" data-compare>
+                <div class="compare-frame">
+                  <img data-after alt="Roof after cleaning and treatment" width="452" height="244" />
+                  <img data-before class="before" alt="Roof before cleaning" width="452" height="244" />
+                  <span class="tag tag-before">Before</span><span class="tag tag-after">After</span>
+                  <span class="handle" aria-hidden="true">‹›</span>
+                  <input type="range" min="0" max="100" value="50" aria-label="Compare before and after" />
+                </div>
+                <figcaption data-compare-caption></figcaption>
+              </figure>
+              <div class="satellite">
+                <strong>Measure your roof from satellite</strong>
+                <p>Type your address. We measure your roof size, pitch and moss risk and fill them in below. You can still change anything.</p>
+                <p class="sat-off">Satellite measuring isn't available right now. Enter your roof size below.</p>
+              </div>
+              <fieldset data-show="pitched">
+                <legend data-pitch-legend></legend>
+                <div class="cards three compact pitch">
+                  {pitches.map((p) => (<label class="card"><input type="radio" name="pitch" value={p.id} /><img src={img(`pitch-${p.id}`)} alt="" width="192" height="122" /><span class="card-body"><strong>{p.name}</strong><span>{p.text}</span></span></label>))}
+                </div>
+              </fieldset>
+              <fieldset data-show="flatRoof">
+                <legend>How much moss or debris is on your flat roof?</legend>
+                <div class="cards three compact">
+                  {mossLevels.map((m) => (<label class="card"><input type="radio" name="moss" value={m.id} /><img src={img(`moss-${m.id}`)} alt="" width="192" height="190" /><span class="card-body"><strong>{m.name}</strong><span>{m.text}</span></span></label>))}
+                </div>
+              </fieldset>
+              <fieldset data-show="pitched">
+                <legend>How much moss is on your roof?</legend>
+                <div class="cards three compact">
+                  {['light', 'moderate', 'heavy'].map((m) => (<label class="card"><input type="radio" name="moss2" data-key="moss" value={m} /><span class="card-body"><strong>{m[0].toUpperCase() + m.slice(1)}</strong></span></label>))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>How many stories is your home?</legend>
+                <div class="cards three compact">
+                  {storyOptions('Call us for a quote').map((o) => (<label class="card"><input type="radio" name="s-roof" data-key="stories" value={o.v} /><span class="card-body"><strong>{o.name}</strong><span>{o.text}</span></span></label>))}
+                </div>
+              </fieldset>
+              <div class="size">
+                <label for="roofSqft">How big is your roof?</label>
+                <div class="size-input"><input id="roofSqft" type="number" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} inputmode="numeric" /><span>sq ft (entered by you)</span></div>
+                <input type="range" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} aria-label="Roof size in square feet" />
+                <div class="ticks" aria-hidden="true"><span>500</span><span>2,000</span><span>4,000</span><span>6,000</span></div>
+                <p class="hint"><span data-show="flatRoof">Not sure? A flat roof is usually close to the floor area under it, plus any overhang. </span>{estimateNote}</p>
+              </div>
+              <div data-show="priced">
+                <h3>Choose a one-time cleaning or the Roof Program</h3>
+                <div class="cards two compact">
+                  <label class="card choice"><input type="radio" name="programMode" value="once" /><span class="card-body"><span>One-time visit</span><strong class="big" data-once></strong><span>today · just this cleaning</span><b class="pick" data-pick="once"></b></span></label>
+                  <label class="card choice"><input type="radio" name="programMode" value="program" /><span class="card-body"><span>Roof Program</span><strong class="big" data-member></strong><span>member rate today</span><span class="save" data-save></span><b class="pick" data-pick="program"></b></span></label>
+                </div>
+                <div class="program" data-show="program">
+                  <p class="eyebrow">Only with the Roof Program</p>
+                  <p>Simple signup. Card on file. Pay <strong>only</strong> when we visit. No monthly payments.</p>
+                  <div class="cards two compact">
+                    <label class="card"><input type="radio" name="program" value="annual" /><span class="card-body"><strong>Annual Care</strong><span>1 visit each year</span></span></label>
+                    <label class="card"><input type="radio" name="program" value="springFall" /><span class="card-body"><strong>Spring + Fall <i>Recommended</i></strong><span>2 visits each year</span></span></label>
+                  </div>
+                  <h4>Essential maintenance for your roof + gutters</h4>
+                  <p data-visit-line></p>
+                  <p class="muted" data-visit-desc></p>
+                  <div class="warranties" data-warranties>
+                    <p class="muted">Available only with Spring + Fall</p>
+                    <p><strong>Moss-Free Warranty</strong> Moss comes back between visits? We re-treat free, for as long as you're a member.</p>
+                    <p><strong>1-Year No-Clog Warranty</strong> Gutters clog between visits? We come back and clear them free.</p>
+                  </div>
+                  <ul>
+                    <li>Keep your rate for 3 years. No increases.</li>
+                    <li>10% off other JBA services</li>
+                    <li>Priority scheduling</li>
+                    <li>Roof inspected by a GAF Master Elite roofer, with photos of every visit</li>
+                  </ul>
+                  <p class="muted">Cancel anytime. If you cancel before your first year of program visits is completed, you repay today's <span data-save-amount></span> savings. After that there is no repayment.</p>
+                  <details><summary>Program details &amp; cancellation</summary><p>Program terms are not final. JBA will give you the written terms before you join.</p></details>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div data-block="guards">
+            <p class="eyebrow">Gutter guards</p>
+            <h2 tabindex="-1">Choose your guard</h2>
+            <div class="cards two compact" role="radiogroup" aria-label="Guard type">
+              <label class="card"><input type="radio" name="guardType" value="mesh" /><span class="card-body"><strong>Stainless micro-mesh</strong><span>Blocks leaves, fir needles and grit. Best for PNW trees.</span></span></label>
+              <label class="card"><input type="radio" name="guardType" value="aluminum" /><span class="card-body"><strong>Aluminum screen</strong><span>Blocks leaves and larger debris. Budget-friendly.</span></span></label>
+            </div>
+            <div data-slot="length"></div>
+            <fieldset>
+              <legend>How many stories is your home?</legend>
+              <div class="cards three compact">
+                {storyOptions('Taller homes').map((o) => (<label class="card"><input type="radio" name="s-guards" data-key="stories" value={o.v} /><span class="card-body"><strong>{o.name}</strong><span>{o.text}</span></span></label>))}
+              </div>
+            </fieldset>
+            <p class="hint">A full gutter cleaning before install is included.</p>
+          </div>
+
+          <div data-block="length">
+            <div class="size">
+              <label for="gutterFeet">Gutter length</label>
+              <div class="size-input"><input id="gutterFeet" type="number" data-num="gutterFeet" min={gutterFeet.min} max={gutterFeet.max} step={gutterFeet.step} inputmode="numeric" /><span>linear feet</span></div>
+              <input type="range" data-num="gutterFeet" min={gutterFeet.min} max={gutterFeet.max} step={gutterFeet.step} aria-label="Gutter length in feet" />
+              <div class="ticks" aria-hidden="true"><span>50</span><span>150</span><span>275</span><span>400</span></div>
+              <p class="hint">{estimateNote}</p>
+            </div>
+          </div>
+        </div>
+
+        <section class="wrap ratings" aria-label="Reviews summary">
+          <article class="rate-card"><p class="google" aria-label="Google"><i>G</i><i>o</i><i>o</i><i>g</i><i>l</i><i>e</i> <small>Business Profile</small></p><p class="score">5.0 <span class="stars">★★★★★</span></p><p>111 Google reviews · Roofing contractor in Snohomish County</p><a href="https://share.google/cOnfmhhpf3sJt1Plg" target="_blank" rel="noopener noreferrer">Read Google reviews →</a></article>
+          <article class="rate-card"><p class="thumbtack">Thumbtack <small>Licensed</small></p><p class="score">4.9 <span class="stars">★★★★★</span></p><p>Excellent · 465 Thumbtack reviews</p><a href="https://www.thumbtack.com/wa/seattle/house-cleaning/jba-roofing-remodeling-llc/service/457897492610908183" target="_blank" rel="noopener noreferrer">Read Thumbtack reviews →</a></article>
+          <article class="rate-card gold"><p>Across both</p><p class="score">576</p><p>verified customer reviews</p></article>
+        </section>
+
+        <section class="review-rows" aria-label="Customer reviews">
+          {rows.map((row, i) => (
+            <div class:list={['marquee', 'reviews', { reverse: i === 1 }]} tabindex="0">
+              <div class="track" style={`--duration:${row.length * 9}s`}>
+                {[0, 1].map((copy) => row.map((r) => (
+                  <figure class="review" aria-hidden={copy ? 'true' : undefined}>
+                    <span class="stars" aria-label="5 stars">★★★★★</span>
+                    <blockquote>{r.quote}</blockquote>
+                    <figcaption><span class="avatar" aria-hidden="true">{r.name[0]}</span><span><strong>{r.name}</strong>Google review</span></figcaption>
+                  </figure>
+                )))}
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section class="wrap faq">
+          <p class="eyebrow">Good to know</p>
+          <h2>Common questions</h2>
+          {faq.map((f) => (<details><summary>{f.q}</summary><p>{f.a}</p></details>))}
+        </section>
+
+        <section class="wrap panel areas">
+          <p class="eyebrow">Service area</p>
+          <h2>Areas we serve</h2>
+          <input type="search" placeholder="Type your city" aria-label="Search cities" data-city-search />
+          <div class="counties">
+            {SERVICE_AREAS.map((a) => (<div><h3>{a.county}</h3><ul>{a.cities.map((c) => <li>{c}</li>)}</ul></div>))}
+          </div>
+          <p class="muted" data-no-city hidden>Don't see your city? Call us and ask.</p>
+          <div class="nav"><a class="btn btn-gold" href={tel}>Call {phone}</a><a class="btn btn-ghost" href="sms:+12064745996">Text {phone}</a></div>
+        </section>
+      </main>
+    )}
+
+    <footer class="foot">
+      <img src="/images/book/logo-bear.png" alt="" width="560" height="483" />
+      <p><strong>JBA Roofing &amp; Remodeling</strong></p>
+      <p>Serving Snohomish County, North King County and Skagit County</p>
+      <p><a href={tel}>{phone}</a> · <a href="/">jbaroofpro.com</a></p>
+      <p><a href="/assessment/">Prefer the standard form? Book an assessment</a></p>
+      <p class="credit">Website by <a href="https://contractorarsenal.com" target="_blank" rel="noopener noreferrer">Contractor Arsenal</a></p>
+    </footer>
+
+    {open && (
+      <a class="mobile-bar" href="#price-anchor" data-mobile-bar hidden><span>Your price</span><strong data-total>$0</strong></a>
+    )}
+
+    <script>
+      import '../../lib/booking/client.ts';
+    </script>
+  </body>
+</html>
