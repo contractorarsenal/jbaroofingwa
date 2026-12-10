@@ -2,6 +2,7 @@
 // Instant Book (staging). Recreates the reference "Book Online · JBA" application.
 // Deliberately standalone: no BaseLayout, so no analytics or tag scripts run here.
 // See review/instant-book-implementation.md.
+import { getCollection } from 'astro:content';
 import '@fontsource-variable/inter';
 import '@fontsource/saira-condensed/600.css';
 import '@fontsource/saira-condensed/700.css';
@@ -17,7 +18,14 @@ const img = (n: string) => `/images/book/${n}.webp`;
 const phone = '(206) 474-5996';
 const tel = 'tel:+12064745996';
 const { roofSqft, gutterFeet } = PRICING.limits;
-const rows = [reviews.slice(0, Math.ceil(reviews.length / 2)), reviews.slice(Math.ceil(reviews.length / 2))];
+// A quote is only labelled "Google review" if it matches one published on the main site.
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
+const siteGoogle = new Set(
+  (await getCollection('reviews', (r) => r.data.published && r.data.reviewSource === 'google')).map((r) => norm(r.data.reviewText))
+);
+const quotes = reviews.map((r) => ({ ...r, matched: siteGoogle.has(norm(r.quote)) }));
+const matchedCount = quotes.filter((q) => q.matched).length;
+const pending = !PRICING.approved;
 const badges = [
   { src: img('badge-gaf'), alt: 'GAF Master Elite residential roofing contractor', w: 98, h: 94 },
   { src: img('badge-google'), alt: 'Google Guaranteed', w: 190, h: 68 },
@@ -143,7 +151,7 @@ const estimateNote = "Your price is a rough estimate based on the details you en
                     <div data-slot="length"></div>
                     <fieldset>
                       <legend>How many stories is your home?</legend>
-                      <div class="cards three compact">
+                      <div class="cards three compact stories">
                         {storyOptions('Call us for a quote').map((o) => (<label class="card"><input type="radio" name="s-gutter" data-key="stories" value={o.v} /><span class="card-body"><strong>{o.name}</strong><span>{o.text}</span></span></label>))}
                       </div>
                     </fieldset>
@@ -203,10 +211,10 @@ const estimateNote = "Your price is a rough estimate based on the details you en
                 <p class="muted" data-contact-intro>Fill this in so we can follow up about your quote. Your price shows up right after.</p>
                 <p class="staging-note">Staging test: nothing is emailed or texted. Please use made-up details.</p>
                 <div class="fields two">
-                  <label>First name<input name="firstName" autocomplete="given-name" required maxlength="60" /><small data-error="firstName"></small></label>
-                  <label>Last name<input name="lastName" autocomplete="family-name" required maxlength="60" /><small data-error="lastName"></small></label>
-                  <label>Email<input name="email" type="email" autocomplete="email" required maxlength="120" /><small data-error="email"></small></label>
-                  <label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="20" /><small data-error="phone"></small></label>
+                  <label>First name<input name="firstName" aria-describedby="err-firstName" autocomplete="given-name" required maxlength="60" /><small id="err-firstName" data-error="firstName"></small></label>
+                  <label>Last name<input name="lastName" aria-describedby="err-lastName" autocomplete="family-name" required maxlength="60" /><small id="err-lastName" data-error="lastName"></small></label>
+                  <label>Email<input name="email" aria-describedby="err-email" type="email" autocomplete="email" required maxlength="120" /><small id="err-email" data-error="email"></small></label>
+                  <label>Phone<input name="phone" aria-describedby="err-phone" type="tel" autocomplete="tel" required maxlength="20" /><small id="err-phone" data-error="phone"></small></label>
                 </div>
                 <label class="consent"><input type="checkbox" name="consent" /><span>I agree that JBA Roofing &amp; Remodeling can email and text me about this quote. Message and data rates may apply.</span></label>
                 <small class="error" data-error="consent"></small>
@@ -218,11 +226,11 @@ const estimateNote = "Your price is a rough estimate based on the details you en
                 <div class="price-hero" data-price-hero></div>
                 <h2 tabindex="-1" data-date-title>Pick your date to book</h2>
                 <div class="fields">
-                  <label>Preferred date<input name="date" type="date" required /><small data-error="date"></small></label>
-                  <label>Service address<input name="address" autocomplete="street-address" required maxlength="200" placeholder="Street, city" /><small data-error="address"></small></label>
+                  <label>Preferred date<input name="date" aria-describedby="err-date" type="date" required /><small id="err-date" data-error="date"></small></label>
+                  <label>Service address<input name="address" aria-describedby="err-address" autocomplete="street-address" required maxlength="200" placeholder="Street, city" /><small id="err-address" data-error="address"></small></label>
                   <p class="hint warn" data-area-note hidden>This address isn't in a city on our list. We'll confirm we can serve it before booking.</p>
-                  <label>Arrival window<select name="window">{PRICING.booking.arrivalWindows.map((w) => <option>{w}</option>)}</select><small data-error="window"></small></label>
-                  <label>Notes (gate code, pets, etc.)<textarea name="notes" rows="3" maxlength="1000"></textarea><small data-error="notes"></small></label>
+                  <label>Arrival window<select name="window" aria-describedby="err-window">{PRICING.booking.arrivalWindows.map((w) => <option>{w}</option>)}</select><small id="err-window" data-error="window"></small></label>
+                  <label>Notes (gate code, pets, etc.)<textarea name="notes" aria-describedby="err-notes" rows="3" maxlength="1000"></textarea><small id="err-notes" data-error="notes"></small></label>
                   <div>
                     <p class="field-label">Add photos of your roof or gutters (optional)</p>
                     <label class="dropzone" data-dropzone>
@@ -304,19 +312,20 @@ const estimateNote = "Your price is a rough estimate based on the details you en
               </fieldset>
               <fieldset data-show="pitched">
                 <legend>How much moss is on your roof?</legend>
-                <div class="cards three compact">
+                <div class="cards three compact stories">
                   {['light', 'moderate', 'heavy'].map((m) => (<label class="card"><input type="radio" name="moss2" data-key="moss" value={m} /><span class="card-body"><strong>{m[0].toUpperCase() + m.slice(1)}</strong></span></label>))}
                 </div>
               </fieldset>
               <fieldset>
                 <legend>How many stories is your home?</legend>
-                <div class="cards three compact">
+                <div class="cards three compact stories">
                   {storyOptions('Call us for a quote').map((o) => (<label class="card"><input type="radio" name="s-roof" data-key="stories" value={o.v} /><span class="card-body"><strong>{o.name}</strong><span>{o.text}</span></span></label>))}
                 </div>
               </fieldset>
               <div class="size">
                 <label for="roofSqft">How big is your roof?</label>
-                <div class="size-input"><input id="roofSqft" type="number" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} inputmode="numeric" /><span>sq ft (entered by you)</span></div>
+                <div class="size-input"><button type="button" data-nudge="roofSqft" data-dir="-1" aria-label="Decrease roof size">−</button><input id="roofSqft" type="number" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} inputmode="numeric" aria-describedby="roofSqft-range" /><button type="button" data-nudge="roofSqft" data-dir="1" aria-label="Increase roof size">+</button><span>sq ft (entered by you)</span></div>
+              <p class="range-note" id="roofSqft-range" data-range-note="roofSqft">500 to 6,000 sq ft</p>
                 <input type="range" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} aria-label="Roof size in square feet" />
                 <div class="ticks" aria-hidden="true"><span>500</span><span>2,000</span><span>4,000</span><span>6,000</span></div>
                 <p class="hint"><span data-show="flatRoof">Not sure? A flat roof is usually close to the floor area under it, plus any overhang. </span>{estimateNote}</p>
@@ -365,7 +374,7 @@ const estimateNote = "Your price is a rough estimate based on the details you en
             <div data-slot="length"></div>
             <fieldset>
               <legend>How many stories is your home?</legend>
-              <div class="cards three compact">
+              <div class="cards three compact stories">
                 {storyOptions('Taller homes').map((o) => (<label class="card"><input type="radio" name="s-guards" data-key="stories" value={o.v} /><span class="card-body"><strong>{o.name}</strong><span>{o.text}</span></span></label>))}
               </div>
             </fieldset>
@@ -375,7 +384,8 @@ const estimateNote = "Your price is a rough estimate based on the details you en
           <div data-block="length">
             <div class="size">
               <label for="gutterFeet">Gutter length</label>
-              <div class="size-input"><input id="gutterFeet" type="number" data-num="gutterFeet" min={gutterFeet.min} max={gutterFeet.max} step={gutterFeet.step} inputmode="numeric" /><span>linear feet</span></div>
+              <div class="size-input"><button type="button" data-nudge="gutterFeet" data-dir="-1" aria-label="Decrease gutter length">−</button><input id="gutterFeet" type="number" data-num="gutterFeet" min={gutterFeet.min} max={gutterFeet.max} step={gutterFeet.step} inputmode="numeric" aria-describedby="gutterFeet-range" /><button type="button" data-nudge="gutterFeet" data-dir="1" aria-label="Increase gutter length">+</button><span>linear feet</span></div>
+              <p class="range-note" id="gutterFeet-range" data-range-note="gutterFeet">50 to 400 feet</p>
               <input type="range" data-num="gutterFeet" min={gutterFeet.min} max={gutterFeet.max} step={gutterFeet.step} aria-label="Gutter length in feet" />
               <div class="ticks" aria-hidden="true"><span>50</span><span>150</span><span>275</span><span>400</span></div>
               <p class="hint">{estimateNote}</p>
@@ -383,26 +393,31 @@ const estimateNote = "Your price is a rough estimate based on the details you en
           </div>
         </div>
 
-        <section class="wrap ratings" aria-label="Reviews summary">
-          <article class="rate-card"><p class="google" aria-label="Google"><i>G</i><i>o</i><i>o</i><i>g</i><i>l</i><i>e</i> <small>Business Profile</small></p><p class="score">5.0 <span class="stars">★★★★★</span></p><p>111 Google reviews · Roofing contractor in Snohomish County</p><a href="https://share.google/cOnfmhhpf3sJt1Plg" target="_blank" rel="noopener noreferrer">Read Google reviews →</a></article>
-          <article class="rate-card"><p class="thumbtack">Thumbtack <small>Licensed</small></p><p class="score">4.9 <span class="stars">★★★★★</span></p><p>Excellent · 465 Thumbtack reviews</p><a href="https://www.thumbtack.com/wa/seattle/house-cleaning/jba-roofing-remodeling-llc/service/457897492610908183" target="_blank" rel="noopener noreferrer">Read Thumbtack reviews →</a></article>
-          <article class="rate-card gold"><p>Across both</p><p class="score">576</p><p>verified customer reviews</p></article>
-        </section>
-
-        <section class="review-rows" aria-label="Customer reviews">
-          {rows.map((row, i) => (
-            <div class:list={['marquee', 'reviews', { reverse: i === 1 }]} tabindex="0">
-              <div class="track" style={`--duration:${row.length * 9}s`}>
-                {[0, 1].map((copy) => row.map((r) => (
-                  <figure class="review" aria-hidden={copy ? 'true' : undefined}>
-                    <span class="stars" aria-label="5 stars">★★★★★</span>
-                    <blockquote>{r.quote}</blockquote>
-                    <figcaption><span class="avatar" aria-hidden="true">{r.name[0]}</span><span><strong>{r.name}</strong>Google review</span></figcaption>
-                  </figure>
-                )))}
-              </div>
+        <section class="wrap panel reviews-block" aria-labelledby="reviews-title">
+          <p class="eyebrow">Reviews</p>
+          <h2 id="reviews-title">What customers say</h2>
+          <div class="ratings">
+            <article class="rate-card"><p class="google" aria-label="Google"><i>G</i><i>o</i><i>o</i><i>g</i><i>l</i><i>e</i> <small>Business Profile</small></p><p class="score">5.0 <span class="stars">★★★★★</span></p><p>111 Google reviews · Roofing contractor in Snohomish County</p>{pending && <p class="pending">Total not yet confirmed</p>}<a href="https://share.google/cOnfmhhpf3sJt1Plg" target="_blank" rel="noopener noreferrer">Read Google reviews →</a></article>
+            <article class="rate-card"><p class="thumbtack">Thumbtack <small>Licensed</small></p><p class="score">4.9 <span class="stars">★★★★★</span></p><p>Excellent · 465 Thumbtack reviews</p><a href="https://www.thumbtack.com/wa/seattle/house-cleaning/jba-roofing-remodeling-llc/service/457897492610908183" target="_blank" rel="noopener noreferrer">Read Thumbtack reviews →</a></article>
+            <article class="rate-card gold"><p>Across both</p><p class="score">576</p><p>customer reviews</p>{pending && <p class="pending">Includes the unconfirmed Google total</p>}</article>
+          </div>
+          <div class="carousel" data-carousel role="region" aria-roledescription="carousel" aria-label="Customer review quotes">
+            <ul class="car-track at-start" tabindex="0" data-track>
+              {quotes.map((r) => (
+                <li class="review">
+                  <span class="stars" role="img" aria-label="5 stars">★★★★★</span>
+                  <blockquote>{r.quote}</blockquote>
+                  <p class="who"><span class="avatar" aria-hidden="true">{r.name[0]}</span><span><strong>{r.name}</strong>{r.matched ? 'Google review' : 'Customer review'}</span></p>
+                </li>
+              ))}
+            </ul>
+            <div class="car-controls">
+              <button type="button" data-car="prev" aria-label="Previous reviews">‹</button>
+              <button type="button" class="car-play" data-car="play">Pause</button>
+              <button type="button" data-car="next" aria-label="Next reviews">›</button>
             </div>
-          ))}
+          </div>
+          {pending && <p class="hint center">{matchedCount} of {quotes.length} quotes match Google reviews published on jbaroofpro.com. The source of the others is still to be confirmed.</p>}
         </section>
 
         <section class="wrap faq">
@@ -434,7 +449,7 @@ const estimateNote = "Your price is a rough estimate based on the details you en
     </footer>
 
     {open && (
-      <a class="mobile-bar" href="#price-anchor" data-mobile-bar hidden><span>Your price</span><strong data-total>$0</strong></a>
+      <a class="mobile-bar" href="#price-anchor" data-mobile-bar hidden><span>Your price<small>See breakdown</small></span><strong data-total>$0</strong></a>
     )}
 
     <script>

@@ -56,7 +56,13 @@ function init(form: HTMLFormElement) {
 
   function renderPrice(q: Quote) {
     const total = q.manual ? 'Call us' : money(q.total);
-    $$('[data-total]').forEach((el) => (el.textContent = total));
+    $$('[data-total]').forEach((el) => {
+      if (el.textContent === total) return;
+      el.textContent = total;
+      el.classList.remove('bump');
+      void el.offsetWidth; // restart the animation
+      el.classList.add('bump');
+    });
     const inc = $('[data-included]');
     inc.replaceChildren(el('h3', 'Included'));
     if (q.included.length) {
@@ -244,6 +250,7 @@ function init(form: HTMLFormElement) {
     const n = Math.round(Number(t.value));
     if (!commit && (n < min || n > max)) return; // still typing
     state[name] = Math.min(max, Math.max(min, n || PRICING.limits[name].default));
+    if (commit) $(`[data-range-note="${name}"]`).classList.toggle('warn', t.type === 'number' && n !== state[name]);
     key = crypto.randomUUID();
     if (commit) t.value = String(state[name]);
     render();
@@ -253,9 +260,48 @@ function init(form: HTMLFormElement) {
     if (t.dataset.num) setNumber(t, false);
   });
 
+  // Before/after: pointer events, so a vertical swipe scrolls the page without moving the divider.
   const compare = $('[data-compare]');
-  $<HTMLInputElement>('input', compare).addEventListener('input', (e) =>
-    compare.style.setProperty('--pos', `${(e.target as HTMLInputElement).value}%`));
+  const frame = $('.compare-frame', compare);
+  const range = $<HTMLInputElement>('input', compare);
+  const setPos = (pct: number) => {
+    const v = Math.round(Math.min(100, Math.max(0, pct)));
+    range.value = String(v);
+    compare.style.setProperty('--pos', `${v}%`);
+  };
+  range.addEventListener('input', () => setPos(Number(range.value)));
+  let drag: number | null = null;
+  const move = (e: PointerEvent) => {
+    const r = frame.getBoundingClientRect();
+    setPos(((e.clientX - r.left) / r.width) * 100);
+  };
+  frame.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    drag = e.pointerId;
+    try { frame.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    if (e.pointerType === 'mouse') move(e);
+  });
+  frame.addEventListener('pointermove', (e) => { if (drag === e.pointerId) move(e); });
+  // A tap lands here; a scroll gesture ends in pointercancel instead.
+  frame.addEventListener('pointerup', (e) => { if (drag === e.pointerId) move(e); drag = null; });
+  frame.addEventListener('pointercancel', () => (drag = null));
+
+  document.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest('[data-nudge]') as HTMLElement | null;
+    if (!b) return;
+    const name = b.dataset.nudge as 'roofSqft' | 'gutterFeet';
+    const { min, max, step: by } = PRICING.limits[name];
+    state[name] = Math.min(max, Math.max(min, state[name] + by * Number(b.dataset.dir)));
+    $(`[data-range-note="${name}"]`).classList.remove('warn');
+    key = crypto.randomUUID();
+    render();
+  });
+
+  form.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const out = t.name ? document.querySelector<HTMLElement>(`[data-error="${t.name}"]`) : null;
+    if (out?.textContent) { out.textContent = ''; t.removeAttribute('aria-invalid'); }
+  });
 
   document.addEventListener('click', (e) => {
     const t = (e.target as Element).closest('[data-next],[data-back],[data-request-quote]');
@@ -358,8 +404,80 @@ function init(form: HTMLFormElement) {
     go(6);
   }
 
+  mobileBar();
+  carousel();
+
   history.replaceState({ step: 1 }, '');
   go(1, false);
+}
+
+/** The bottom bar steps aside while typing, and when the full price card is already on screen. */
+function mobileBar() {
+  const bar = $('[data-mobile-bar]');
+  let cardVisible = false;
+  let typing = false;
+  const sync = () => bar.classList.toggle('away', cardVisible || typing);
+  new IntersectionObserver(([e]) => { cardVisible = e.isIntersecting; sync(); }, { threshold: 0.15 }).observe($('.price-card'));
+  const isText = (t: EventTarget | null) => t instanceof HTMLElement && t.matches('input:not([type=radio],[type=checkbox],[type=range],[type=file]),textarea,select');
+  document.addEventListener('focusin', (e) => { typing = isText(e.target); sync(); });
+  document.addEventListener('focusout', () => { typing = false; sync(); });
+}
+
+/** Native scroll-snap carousel with buttons, edge fades and optional gentle auto-advance. */
+function carousel() {
+  const root = $('[data-carousel]');
+  const track = $('[data-track]', root);
+  const play = $<HTMLButtonElement>('[data-car="play"]', root);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let playing = !reduced.matches;
+  let direction = 1;
+  let hovering = false;
+  let focused = false;
+  let onScreen = false;
+
+  const columnStep = () => {
+    const items = $$<HTMLElement>('.review', track);
+    const next = items.find((i) => i.offsetLeft > items[0].offsetLeft + 1);
+    return next ? next.offsetLeft - items[0].offsetLeft : track.clientWidth;
+  };
+  const edges = () => {
+    track.classList.toggle('at-start', track.scrollLeft <= 2);
+    track.classList.toggle('at-end', track.scrollLeft >= track.scrollWidth - track.clientWidth - 2);
+    $<HTMLButtonElement>('[data-car="prev"]', root).disabled = track.classList.contains('at-start');
+    $<HTMLButtonElement>('[data-car="next"]', root).disabled = track.classList.contains('at-end');
+  };
+  const go = (columns: number) =>
+    track.scrollBy({ left: columns * columnStep(), behavior: reduced.matches ? 'auto' : 'smooth' });
+  const stop = () => { playing = false; play.textContent = 'Play'; };
+
+  root.addEventListener('click', (e) => {
+    const action = (e.target as Element).closest<HTMLElement>('[data-car]')?.dataset.car;
+    if (action === 'play') { playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; focused = hovering = false; return; }
+    if (!action) return;
+    stop();
+    const perView = Math.max(1, Math.round(track.clientWidth / columnStep()));
+    go(action === 'next' ? perView : -perView);
+  });
+  // Once someone touches or scrolls it themselves, it stays where they put it.
+  track.addEventListener('pointerdown', stop);
+  track.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop(); }, { passive: true });
+  track.addEventListener('mouseenter', () => (hovering = true));
+  track.addEventListener('mouseleave', () => (hovering = false));
+  track.addEventListener('focusin', () => (focused = true));
+  track.addEventListener('focusout', () => (focused = false));
+  track.addEventListener('scroll', edges, { passive: true });
+  new ResizeObserver(edges).observe(track);
+  new IntersectionObserver(([e]) => (onScreen = e.isIntersecting)).observe(track);
+  if (!playing) play.textContent = 'Play';
+  play.hidden = reduced.matches;
+  edges();
+
+  setInterval(() => {
+    if (!playing || hovering || focused || !onScreen || document.hidden) return;
+    if (track.classList.contains('at-end')) direction = -1;
+    if (track.classList.contains('at-start')) direction = 1;
+    go(direction);
+  }, 5000);
 }
 
 function el(tag: string, text = '', cls = ''): HTMLElement {

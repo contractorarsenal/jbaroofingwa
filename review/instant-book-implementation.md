@@ -11,7 +11,29 @@ The recording does not show every state. Unseen states follow the text export or
 
 ## Design requirements met
 
-Black, charcoal, gold and white; bear logo; condensed headlines (Saira Condensed, new dependency) with Inter body text; image service cards with gold selected borders and hover lift; five-segment progress bar; sticky price card on desktop and bottom price bar on mobile; interactive before/after slider; scrolling badge and review rows (paused on hover/focus, still under reduced motion); FAQ accordion; city search.
+Black, charcoal, gold and white; bear logo; condensed headlines (Saira Condensed, new dependency) with Inter body text; image service cards with gold selected borders and hover lift; five-segment progress bar; sticky price card on desktop and bottom price bar on mobile; interactive before/after slider; scrolling badge row; review carousel; FAQ accordion; city search.
+
+## Refinement round (2026-12-10)
+
+- **Reviews:** the two edge-to-edge scrolling rows are now a contained panel with the rating cards and a scroll-snap carousel (3 columns × 2 rows desktop, 2 × 2 tablet, 1 card on phones). Edge fades appear only where more cards exist; previous/pause/next buttons; auto-advance every 5 seconds that stops once the visitor touches it, and is off under reduced motion.
+- **Spacing:** one spacing scale; a divider above each question; more room between major sections.
+- **Touch:** before/after slider ignores vertical swipes; roof size and gutter length have − / + buttons and a stated range with a notice when a typed value is adjusted; selected cards show a check mark; 44px minimum tap targets; hover lift off on touch screens; errors sit under their field and clear on typing; the bottom price bar hides while typing and when the full price card is on screen.
+- **Motion:** progress fill, price pulse, add-on reveal, loading spinner; all off or reduced under reduced motion.
+
+Intentional departures from the original, for usability: the carousel and its heading, the check mark, the − / + buttons, the dividers.
+
+### Review substantiation (checked 2026-12-10)
+
+| Claim | Result |
+|---|---|
+| Thumbtack 4.9, 465 reviews, Licensed | Confirmed on the public Thumbtack page. It also lists Top Pro for 2022–2025 |
+| Google 5.0, 111 reviews | **Not confirmed** (automated check blocked). The main site records 101 |
+| 576 combined | Depends on the Google figure; the page says so |
+| 50 quotes | 11 match Google reviews published on the main site and are labelled "Google review". The other 39 are labelled "Customer review" until their source is confirmed |
+
+### Attribution
+
+Per current policy no floating badge is added. One small footer credit exists, on `/book/` only (`src/pages/book/index.astro`, `.credit`). Left unchanged pending a decision.
 
 ## Files
 
@@ -27,6 +49,7 @@ Black, charcoal, gold and white; bear logo; condensed headlines (Saira Condensed
 | `functions/api/book.ts` | Server intake |
 | `public/images/book/` | Images recovered from the recording |
 | `tests/booking/` | `npm run test:booking` |
+| `tests/browser/` | `npm run build && npm run test:booking:browser` (needs Chrome) |
 | `astro.config.mjs` | `/book/` left out of the sitemap |
 
 ## Flow
@@ -71,8 +94,8 @@ Storage and email free tiers (Cloudflare, Resend, same date): Workers KV 1,000 w
 ## Test results
 
 - Engine and server: 12 tests pass.
-- Headless Chrome against the built page and the real function: 100 checks in 8 scenarios pass (roof only, gutter only, guards only, roof + guards, recurring, 3-story, missing satellite, out-of-area address, failed storage, failed network, unavailable date, double submit, back/forward, keyboard).
-- Widths 320, 390, 768, 1024, 1440: no horizontal overflow or clipped controls.
+- Headless Chrome against the built page and the real function: 153 checks in 10 scenarios pass (carousel and touch gestures added; roof only, gutter only, guards only, roof + guards, recurring, 3-story, missing satellite, out-of-area address, failed storage, failed network, unavailable date, double submit, back/forward, keyboard).
+- Widths 320, 360, 390, 430, 768, 1024, 1440: no horizontal overflow or clipped controls.
 - `npm run build` (with `astro check`): 0 errors.
 - Not tested: Safari, Firefox, real phones, screen readers.
 

@@ -15,6 +15,7 @@
     "astro": "astro",
     "check": "astro check",
     "test:booking": "node --test tests/booking/*.test.ts",
+    "test:booking:browser": "node tests/browser/run.mjs",
     "deploy:pages": "npx wrangler pages deploy dist --project-name=jbaroofingwa"
   },
   "dependencies": {

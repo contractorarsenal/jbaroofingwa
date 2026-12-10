@@ -1,0 +1,209 @@
+// End-to-end checks in headless Chrome. Run `npm run build` first, then `npm run test:booking:browser`.
+// BASE_URL=https://<preview>/ runs the scenarios that need no local storage control.
+import { browser } from './cdp.mjs';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const SHOTS = `${ROOT}tests/browser/.shots/`;
+mkdirSync(SHOTS, { recursive: true });
+const local = !process.env.BASE_URL;
+const app = local ? await import('./server.mjs') : null;
+const BASE = process.env.BASE_URL?.replace(/\/$/, '') ?? 'http://127.0.0.1:4399';
+const b = await browser();
+await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+let pass = 0; const fails = [];
+const ok = (c, m) => (c ? pass++ : fails.push(m));
+const total = () => b.js(`document.querySelector('.price-card [data-total]').textContent`);
+const step = () => b.js(`document.querySelector('.flow').dataset.step`);
+const text = (s) => b.js(`document.querySelector(${JSON.stringify(s)})?.textContent.trim()`);
+const mode = (m) => fetch(`${BASE}/__mode?m=${m}`);
+const pick = (name, v) => b.click(`input[name="${name}"][value="${v}"]`);
+const next = () => b.click('[data-panel]:not([hidden]) [data-next]');
+const back = () => b.click('[data-panel]:not([hidden]) [data-back]');
+const overflow = async (label) => {
+  const r = await b.js(`(()=>{const W=document.documentElement.clientWidth;const bad=[...document.querySelectorAll('body *')].filter(e=>{if(!e.getClientRects().length||e.closest('.marquee,.car-track,[hidden],.hp,.sr-only'))return false;const r=e.getBoundingClientRect();return r.width>0&&(r.right>W+1||r.left<-1)}).map(e=>e.tagName+'.'+e.className).slice(0,4);const clip=[...document.querySelectorAll('button,.btn,input:not([type=radio],[type=file],[type=checkbox]),select')].filter(e=>e.getClientRects().length&&e.scrollWidth>e.clientWidth+2).map(e=>e.outerHTML.slice(0,60));return {sw:document.documentElement.scrollWidth,W,bad,clip}})()`);
+  ok(r.sw <= r.W && !r.bad.length && !r.clip.length, `overflow ${label}: ${JSON.stringify(r)}`);
+};
+const contact = async () => { for (const [n, v] of [['firstName', 'Test'], ['lastName', 'Person'], ['email', 'test@example.test'], ['phone', '2065550100']]) await b.type(`input[name="${n}"]`, v); await b.click('input[name="consent"]'); await next(); };
+const date = (d = 3) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+const schedule = async (address = '100 Test Ave, Everett, WA', d = date()) => { await b.set('input[name="date"]', d); await b.set('input[name="address"]', address); };
+const submit = async () => { await b.click('[data-submit]'); await b.sleep(900); };
+const fresh = async (w = 1440) => { await b.size(w); await b.goto(`${BASE}/book/`); };
+const only = process.argv[2];
+const scenarios = {
+async roofOnly() {
+  await mode('test'); await fresh();
+  ok(await b.js(`document.querySelector('[data-panel="1"] [data-next]').disabled`), 'next disabled before a service');
+  await pick('primary', 'roof'); ok(await b.js(`!document.querySelector('[data-show="roofIncluded"]').hidden`), 'included box'); await next();
+  ok(await b.js(`document.querySelector('[data-panel="2"] [data-next]').disabled`), 'next disabled before roof type');
+  for (const [t, p] of [['flat', '$535'], ['asphalt', '$580'], ['tile', '$665']]) { await pick('roofType', t); ok((await total()) === p, `${t} ${await total()}`); ok(await b.js(`document.querySelector('[data-before]').getAttribute('src').includes('${t}')`), 'slider image ' + t); }
+  await b.set('.compare-frame input', 80, 'input'); ok((await b.js(`document.querySelector('[data-compare]').style.getPropertyValue('--pos')`)) === '80%', 'slider moves');
+  await b.js(`document.querySelector('.compare-frame input').focus()`); await b.key('ArrowLeft', 'ArrowLeft', 37); ok((await b.js(`document.querySelector('.compare-frame input').value`)) === '79', 'slider keyboard');
+  ok(await b.js(`getComputedStyle(document.querySelector('.sat-off')).display!=='none'`), 'satellite fallback shown');
+  await pick('pitch', 'steep'); ok((await total()) !== '$665', 'pitch changes price'); await pick('pitch', 'walkable');
+  await pick('moss2', 'heavy'); ok((await total()) === '$1,000', 'heavy tile ' + await total()); await pick('moss2', 'moderate');
+  await pick('s-roof', '1'); ok((await total()) === '$580', '1 story tile ' + await total()); await pick('s-roof', '2');
+  await pick('roofType', 'flat'); await b.set('input[type=range][data-num="roofSqft"]', 6000, 'input'); await pick('moss', 'heavy'); ok((await total()) === '$2,415', 'slider size ' + await total());
+  await b.type('input#roofSqft', '3550'); await b.key('Tab', 'Tab', 9); await pick('moss', 'moderate'); await pick('s-roof', '1'); ok((await total()) === '$825', 'typed size ' + await total());
+  await b.type('input#roofSqft', '99999'); await b.key('Tab', 'Tab', 9); ok((await b.js(`document.querySelector('input#roofSqft').value`)) === '6000', 'size clamped');
+  await pick('programMode', 'program'); ok((await text('[data-lines]')).includes('Roof Program member rate'), 'program discount');
+  await pick('program', 'springFall'); ok((await text('[data-notes]')).includes('twice a year'), 'spring fall note');
+  await pick('programMode', 'once'); ok(!(await text('[data-lines]')).includes('member rate'), 'one-time removes discount');
+  await next(); await pick('addGuards', 'no'); await next();
+  await next(); ok((await step()) === '4' && (await text('[data-error="email"]')).length > 0, 'contact validation blocks');
+  await contact(); ok((await step()) === '5', 'to schedule');
+  await back(); ok((await b.js(`document.querySelector('input[name="email"]').value`)) === 'test@example.test', 'contact kept'); await next();
+  await submit(); ok((await text('[data-error="date"]')).length > 0 && (await step()) === '5', 'date required');
+  await schedule('100 Test Ave, Everett, WA', '2026-12-25'); await submit(); ok((await text('[data-error="date"]')).includes("can't take"), 'unavailable date');
+  await schedule(); await submit();
+  ok((await step()) === '6' && (await text('[data-done-title]')) === 'Test request checked', 'test-mode wording ' + await text('[data-done-title]') + await text('[data-form-error]'));
+  ok(!(await b.js(`document.body.innerText.includes("You're booked")`)), 'no false confirmation');
+  ok(!(await b.js(`location.href.includes('test@')`)), 'no PII in url');
+},
+async gutterOnly() {
+  await mode('store'); await fresh(1024);
+  await pick('primary', 'gutter'); await next(); ok((await total()) === '$230', 'gutter 160ft 2 story ' + await total());
+  await pick('frequency', 'semiannual'); ok((await text('[data-lines]')).includes('15% off'), 'plan discount'); ok((await total()) === '$195', 'plan total ' + await total());
+  await b.set('input[type=range][data-num="gutterFeet"]', 300, 'input'); ok((await total()) !== '$195', 'feet recalculates'); await pick('frequency', 'once');
+  await next(); await pick('addRoof', 'no'); await pick('addGuards', 'no'); await next(); await contact(); await schedule(); await submit();
+  ok((await text('[data-done-title]')) === 'Booking request received', 'stored wording ' + await text('[data-done-title]'));
+  ok((await text('[data-done-text]')).includes('not confirmed'), 'not confirmed wording');
+  const rec = (await (await fetch(`${BASE}/__store`)).json()).at(-1); ok(rec.contact.email === 'test@example.test' && rec.quote.total === 435 && rec.selection.gutterFeet === 300 && rec.status === 'requested', 'record complete ' + JSON.stringify(rec.quote));
+},
+async guardsOnly() {
+  await mode('test'); await fresh(768);
+  await pick('primary', 'guards'); await next(); ok((await total()) === '$1,750', 'mesh 2 story ' + await total());
+  await pick('guardType', 'aluminum'); ok((await total()) === '$1,200', 'alu ' + await total()); await pick('s-guards', '1'); ok((await total()) === '$1,160', 'alu 1 story ' + await total());
+  await next(); ok(await b.js(`document.querySelector('[data-guard-img]').src.includes('screen')`), 'guard image');
+  await pick('addRoof', 'yes'); ok(await b.js(`document.querySelector('[data-panel="3"] [data-next]').disabled`), 'roof type needed for added roof');
+  await pick('roofType', 'flat'); ok((await text('[data-lines]')).includes('10% off roof cleaning') && !(await text('[data-lines]')).includes('off gutter guards'), 'bundle on added roof only');
+  await pick('addRoof', 'no'); ok((await total()) === '$1,160', 'removing add-on restores');
+  await next(); await contact(); await schedule(); await submit(); ok((await step()) === '6', 'guards submitted');
+},
+async roofPlusGuards() {
+  await mode('test'); await fresh(390);
+  await pick('primary', 'roof'); await next(); await pick('roofType', 'flat'); await b.set('input[type=range][data-num="roofSqft"]', 6000, 'input'); await pick('moss', 'heavy'); await pick('programMode', 'program'); await next();
+  await pick('addGuards', 'yes'); await pick('guardType', 'aluminum'); await b.set('input[type=range][data-num="gutterFeet"]', 280, 'input');
+  ok((await total()) === '$3,820', 'reference total ' + await total());
+  ok(!(await text('[data-lines]')).includes('Gutter & downspout cleaning'), 'no duplicate gutter charge');
+  ok((await b.js(`document.querySelector('[data-mobile-bar]').innerText`)).includes('$3,820'), 'mobile bar total');
+  await next(); await contact();
+  await b.js(`history.back()`); await b.sleep(300); ok((await step()) === '4', 'browser back'); await b.js(`history.forward()`); await b.sleep(300); ok((await step()) === '5' && (await total()) === '$3,820', 'forward keeps total');
+  await schedule();
+  const { root } = await b.send('DOM.getDocument'); const { nodeId } = await b.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-photos]' });
+  const shots = `${ROOT}public/images/book/`;
+  await b.send('DOM.setFileInputFiles', { nodeId, files: [shots + 'roof-flat.webp', shots + 'moss-light.webp'] }); await b.sleep(300);
+  ok((await b.js(`document.querySelectorAll('[data-thumbs] li').length`)) === 2, 'thumbs'); await b.click('[data-thumbs] button'); ok((await b.js(`document.querySelectorAll('[data-thumbs] li').length`)) === 1, 'remove photo');
+  await submit(); ok((await step()) === '6', 'bundle submitted ' + await text('[data-form-error]'));
+},
+async threeStory() {
+  await mode('store'); await fresh(320);
+  await pick('primary', 'roof'); await next(); await pick('roofType', 'asphalt'); await pick('s-roof', '3');
+  ok((await total()) === 'Call us', 'call us'); ok(await b.js(`document.querySelector('[data-panel="2"] [data-next]').hidden`), 'no instant next'); await overflow('3story 320');
+  await b.click('[data-panel="2"] [data-request-quote]'); await contact(); await schedule(); ok((await text('[data-submit]')) === 'Send quote request', 'quote button'); await submit();
+  ok((await text('[data-done-title]')) === 'Quote request received', 'quote done ' + await text('[data-done-title]') + await text('[data-form-error]'));
+},
+async failuresAndArea() {
+  await mode('fail'); await fresh();
+  await pick('primary', 'gutter'); await next(); await next(); await next(); await contact();
+  await schedule('500 Pike St, Tacoma, WA'); await b.js(`document.querySelector('[data-submit]').focus()`);
+  ok(await b.js(`!document.querySelector('[data-area-note]').hidden`), 'out of area note');
+  await submit(); ok((await step()) === '5' && (await text('[data-form-error]')).includes("couldn't save"), 'storage failure shown ' + await text('[data-form-error]'));
+  await b.send('Network.setBlockedURLs', { urls: ['*/api/book'] }); await submit(); ok((await step()) === '5' && (await text('[data-form-error]')).includes("didn't go through"), 'network failure ' + await text('[data-form-error]'));
+  await b.send('Network.setBlockedURLs', { urls: ['*web3forms*'] });
+  await mode('store'); const before = (await (await fetch(`${BASE}/__store`)).json()).length;
+  await b.js(`const s=document.querySelector('[data-submit]');s.click();s.click();document.querySelector('[data-form]').requestSubmit()`); await b.sleep(1200);
+  const all = await (await fetch(`${BASE}/__store`)).json(); ok(all.length === before + 1 && all.at(-1).serviceAreaReview === true, 'single record, flagged ' + (all.length - before));
+},
+async keyboard() {
+  await mode('test'); await fresh();
+  await b.js(`document.querySelector('input[name="primary"]').focus()`); await b.key(' ', 'Space', 32); ok(await b.js(`document.querySelector('input[name="primary"][value="roof"]').checked`), 'space selects');
+  await b.key('ArrowRight', 'ArrowRight', 39); ok(await b.js(`document.querySelector('input[name="primary"][value="gutter"]').checked`), 'arrow moves');
+  await b.js(`document.querySelector('[data-panel="1"] [data-next]').focus()`); await b.key('Enter', 'Enter', 13); ok((await step()) === '2', 'enter advances');
+  ok((await b.js(`document.activeElement.tagName`)) === 'H2', 'focus to heading');
+},
+async widths() {
+  await mode('test');
+  for (const w of [320, 360, 390, 430, 768, 1024, 1440]) {
+    await fresh(w); await overflow(`landing ${w}`); await b.shot(`${SHOTS}${w}-1-landing.png`);
+    await pick('primary', 'roof'); await overflow(`s1 ${w}`); await next(); await pick('roofType', 'asphalt'); await pick('programMode', 'program'); await overflow(`s2 ${w}`); await b.shot(`${SHOTS}${w}-2-roof.png`);
+    await next(); await pick('addGuards', 'yes'); await overflow(`s3 ${w}`); await b.shot(`${SHOTS}${w}-3-guards.png`);
+    await next(); await overflow(`s4 ${w}`); await b.shot(`${SHOTS}${w}-4-contact.png`); await contact(); await schedule(); await overflow(`s5 ${w}`); await b.shot(`${SHOTS}${w}-5-schedule.png`);
+    await fresh(w); await pick('primary', 'gutter'); await next(); await overflow(`gutter ${w}`);
+  }
+},
+async carousel() {
+  await mode('test');
+  const q = (js) => b.js(`(()=>{const t=document.querySelector('[data-track]');${js}})()`);
+  const metrics = () => q(`const r=t.getBoundingClientRect();const items=[...t.children];const vis=items.filter(i=>{const x=i.getBoundingClientRect();return x.left>=r.left-1&&x.right<=r.right+1});return {left:t.scrollLeft,full:vis.length,rows:new Set(items.map(i=>i.offsetTop)).size,widths:new Set(items.map(i=>i.offsetWidth)).size,heights:new Set(items.map(i=>i.offsetHeight)).size,clipped:items.filter(i=>i.scrollHeight>i.clientHeight+1||i.scrollWidth>i.clientWidth+1).length,page:document.documentElement.scrollWidth-document.documentElement.clientWidth,pad:vis[0]?Math.round(vis[0].getBoundingClientRect().left-r.left):-1}`);
+  for (const [w, perView, rows] of [[1440, 6, 2], [768, 4, 2], [390, 1, 1], [320, 1, 1]]) {
+    await fresh(w); await q(`t.scrollIntoView({block:'center'})`); await b.sleep(300);
+    let m = await metrics();
+    ok(m.full === perView && m.rows === rows && m.widths === 1 && m.heights === 1 && !m.clipped && !m.page, `carousel layout ${w}: ${JSON.stringify(m)}`);
+    ok(await q(`return t.classList.contains('at-start') && !t.classList.contains('at-end')`), `fade state at start ${w}`);
+    await b.click('[data-car="next"]'); await b.sleep(900); const after = await metrics();
+    ok(after.left > m.left && after.full === perView && after.pad === (w > 600 ? 44 : 24), `next snaps ${w}: ${JSON.stringify(after)}`);
+    ok(await q(`return !t.classList.contains('at-start')`), `left fade appears ${w}`);
+    await b.click('[data-car="prev"]'); await b.sleep(900); ok((await metrics()).left <= 2, `prev returns ${w}`);
+  }
+  await q(`t.scrollLeft=t.scrollWidth`); await b.sleep(500);
+  ok(await q(`return t.classList.contains('at-end') && document.querySelector('[data-car=next]').disabled`), 'end state');
+  // Reduced motion (set for this whole run): no auto-advance, no play button.
+  await fresh(390); ok(await b.js(`document.querySelector('[data-car="play"]').hidden`), 'no autoplay control with reduced motion');
+  await b.send('Emulation.setEmulatedMedia', { features: [] });
+  await fresh(1440); await q(`t.scrollIntoView({block:'center'})`);
+  await b.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 }); await b.sleep(6000);
+  ok((await metrics()).left > 0, 'auto-advances with motion allowed');
+  await b.click('[data-car="play"]'); await b.sleep(900); const held = (await metrics()).left; await b.sleep(5600);
+  ok((await metrics()).left === held && (await text('[data-car="play"]')) === 'Play', 'pause holds');
+  await b.send('Emulation.setEmulatedMedia', { features: reducedMotion });
+},
+async touch() {
+  await mode('test'); await b.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await fresh(390);
+  const tap = async (sel) => { const p = await centre(sel); await touch('touchStart', p.x, p.y); await touch('touchEnd'); await b.sleep(250); };
+  const centre = (sel) => b.js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width}})()`);
+  const touch = (type, x, y) => b.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] });
+  const swipe = async (x, y, dx, dy) => { await touch('touchStart', x, y); for (let i = 1; i <= 10; i++) { await touch('touchMove', x + (dx * i) / 10, y + (dy * i) / 10); await b.sleep(16); } await touch('touchEnd'); await b.sleep(500); };
+  await tap('label:has(input[value="roof"])'); ok(await b.js(`document.querySelector('input[value="roof"]').checked`), 'tap selects service');
+  await tap('[data-panel="1"] [data-next]'); ok((await step()) === '2', 'tap next');
+  await tap('label:has(input[name="roofType"][value="asphalt"])');
+  await b.set('input[type=range][data-num="roofSqft"]', 3000, 'input');
+  const pos = () => b.js(`document.querySelector('.compare-frame input').value`);
+  let p = await centre('.compare-frame'); const y0 = await b.js('scrollY');
+  await swipe(p.x, p.y, 0, -220);
+  ok((await b.js('scrollY')) > y0 + 100 && (await pos()) === '50', `vertical swipe scrolls, divider stays (${await pos()})`);
+  p = await centre('.compare-frame'); await swipe(p.x, p.y, p.w * 0.3, 4);
+  ok(Number(await pos()) > 70, `horizontal drag moves divider (${await pos()})`);
+  await tap('label:has(input[name="roofType"][value="tile"])');
+  ok((await b.js(`document.querySelector('input#roofSqft').value`)) === '3000' && (await total()) !== '$0', 'changing roof type keeps size');
+  await tap('[data-nudge="roofSqft"][data-dir="1"]'); ok((await b.js(`document.querySelector('input#roofSqft').value`)) === '3050', 'plus button');
+  await tap('[data-nudge="roofSqft"][data-dir="-1"]'); ok((await b.js(`document.querySelector('input#roofSqft').value`)) === '3000', 'minus button');
+  ok((await b.js(`document.querySelector('input#roofSqft').inputMode`)) === 'numeric', 'numeric keyboard');
+  await b.type('input#roofSqft', '20'); await b.key('Tab', 'Tab', 9); ok(await b.js(`document.querySelector('[data-range-note="roofSqft"]').classList.contains('warn')`), 'range warning');
+  const bar = () => b.js(`getComputedStyle(document.querySelector('[data-mobile-bar]')).display`);
+  await b.js(`document.activeElement.blur()`); await centre('.compare-frame'); await b.sleep(300); ok((await bar()) === 'flex', 'bar visible mid-form');
+  await b.js(`document.querySelector('input#roofSqft').focus()`); await b.sleep(100); ok((await bar()) === 'none', 'bar hidden while typing');
+  await b.js(`document.activeElement.blur()`); await centre('.price-card [data-total]'); await b.sleep(400); ok((await bar()) === 'none', 'bar hidden at price card');
+  // Every visible control is comfortably tappable.
+  const small = await b.js(`[...document.querySelectorAll('#start button, #start .card, .yesno span, .consent, .car-controls button, summary, .rate-card a')].filter(e=>e.getClientRects().length).map(e=>[e.getBoundingClientRect(),e.textContent.trim().slice(0,20)]).filter(([r])=>r.height<44||r.width<44).map(([r,t])=>t+' '+Math.round(r.width)+'x'+Math.round(r.height))`);
+  ok(!small.length, 'tap targets: ' + small.join(', '));
+  await tap('[data-panel="2"] [data-next]'); await tap('[data-panel="3"] [data-next]'); await tap('[data-panel="4"] [data-next]');
+  ok(await b.js(`(()=>{const e=document.querySelector('[data-error="firstName"]'),i=document.querySelector('[name=firstName]');const a=e.getBoundingClientRect(),c=i.getBoundingClientRect();return !!e.textContent&&a.top>=c.bottom-1&&a.top-c.bottom<24})()`), 'error sits under its field');
+  await b.type('input[name="firstName"]', 'A'); ok((await text('[data-error="firstName"]')) === '', 'error clears on input');
+  await b.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+},
+};
+const reducedMotion = [{ name: 'prefers-reduced-motion', value: 'reduce' }];
+for (const [name, fn] of Object.entries(scenarios)) {
+  if (only && name !== only) continue;
+  const before = fails.length;
+  try { await fn(); } catch (e) { fails.push(`${name}: ${e.message}`); await b.shot(`${SHOTS}fail-${name}.png`); }
+  console.log(name, fails.length === before ? 'PASS' : 'FAIL');
+}
+console.log(`checks passed: ${pass}, failed: ${fails.length}`); fails.forEach((f) => console.log(' -', f));
+console.log('page errors:', b.logs.filter(Boolean));
+console.log('external requests:', [...new Set(b.requests.filter((u) => !u.startsWith(BASE) && !/^(data|blob|about):/.test(u)))]);
+b.close();
+app?.server.close();
+process.exitCode = fails.length ? 1 : 0;

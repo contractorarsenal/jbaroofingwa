@@ -55,7 +55,7 @@ Should a customer who starts with gutter guards and adds roof cleaning get the 1
 Tell us which are true today.
 
 - [ ] Google rating 5.0 from 111 reviews (the website records 101)
-- [ ] Thumbtack 4.9 from 465 reviews, shown as "Licensed"
+- [x] Thumbtack 4.9 from 465 reviews, "Licensed" (matches the public page on 2026-12-10)
 - [ ] "576 verified customer reviews" across both
 - [ ] "Google Guaranteed" badge
 - [ ] Thumbtack "Top Pro" badge
@@ -64,7 +64,7 @@ Tell us which are true today.
 - [ ] "Roof inspected by a GAF Master Elite roofer" on every program visit
 - [ ] Common questions: no need to be home; we text to reschedule for weather; moss treatment advice for plants and pets; "a few hours"; "No" to cleaning damaging a roof; pay after the work is done
 - [ ] City list, including Kirkland, La Conner, Concrete, Lyman and Hamilton, which the main website does not confirm
-- [ ] The review quotes shown are real and you are happy to show them
+- [ ] 39 of the 50 review quotes do not appear on your website. Where did each come from (Google or Thumbtack), and are you happy to show them?
 
 ## How you want bookings to work
 
