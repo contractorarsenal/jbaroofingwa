@@ -89,20 +89,35 @@ Service, details, add-ons, contact, date and request, result. State is held in m
 
 Roof price = square feet × material rate × moss × pitch (not flat roofs) × stories, rounded down to $5. Discounts round to the nearest $5. Gutter cleaning is never charged alongside roof cleaning or guard installation, which both include it. 3-story homes get no price and go to phone or a quote request. All figures and their status are in `instant-book-pricing-approval.md`. The engine reproduces every price visible in the recording, including the $3,820 bundle.
 
-## Server and delivery
+## Server and delivery (Web3Forms, 2026-12-11)
 
-`POST /api/book` checks origin, content type, size, a honeypot, a rate limit, every choice and field, the date, and photos (up to 6, 6 MB, checked by file signature). It recalculates the price and rejects a mismatch. It logs no customer data.
+Flow: the page sends the selections to `POST /api/book`. The function checks origin, content type, size, a honeypot, a per-instance rate limit, every choice and field, and the date. It recalculates the price itself and rejects a browser total that disagrees (409). It returns the email fields it built from its own result, with a reference derived from the request's idempotency key (a retry keeps the same number). The browser then posts those fields to Web3Forms and shows success only when Web3Forms answers `success: true`. Any failure shows an error, keeps the form filled, re-enables the button and allows a retry. Nothing is stored or logged.
+
+Why the browser posts to Web3Forms: its docs say server-side use "requires paid plan + server IP whitelisting", and file attachments are a Pro feature. So photo upload was removed from the page; nothing the customer attaches would reach JBA on the free plan. Trade-off: the email fields pass through the browser after the server prepared them, so a determined person could alter them before sending. JBA confirms every request by phone, and the reference lets a request be checked, but this is not tamper-proof. A paid plan with a server-side call would close the gap.
+
+Each email carries: customer name, email, phone, address; services, roof type/size/stories/moss/pitch, program, gutter length and plan, guard material, add-ons; itemized lines, discounts, estimated total; pricing status ("DEMONSTRATION pricing, not approved by JBA" while `approved` is false); preferred date and arrival window; notes; out-of-area flag; reference; "NOT confirmed" request type; staging emails are tagged `[STAGING TEST]` in the subject. `replyto` is the customer's email.
+
+Success wording: "Your booking request has been received. Our team will contact you to confirm availability." The page never says "booked" or "confirmed". 3-story homes send a quote request with no price.
 
 | State | Behaviour |
 |---|---|
-| No store bound (current staging) | **Test mode.** Validated, then discarded. Page says nothing was sent and nothing was booked |
-| `BOOKING_KV` bound | Stored for 90 days with a reference; success only after the write succeeds |
-| Not a preview host while pricing is unapproved | Refused |
+| Preview host | Works; subject tagged `[STAGING TEST]` |
+| Not a preview host while pricing is unapproved | Refused (403) |
 | Production build while pricing is unapproved | Page shows "not open yet" and the phone number |
 
-**No notification of any kind is sent.** Storage alone would not tell JBA a request arrived.
+Where the key delivers is set in the Web3Forms dashboard and cannot be read from outside it.
 
-Why not Web3Forms alone: it posts straight from the browser, so the server cannot re-check the price or the request. Recommended for launch: this function, plus storage, plus one email provider.
+### Controlled delivery test (2026-12-11)
+
+One submission from the staging page with made-up details (name "TEST IGNORE", fictional 555-01xx phone, notes saying to ignore it): roof + aluminum guards, $1,660, reference `JBA-20261211-TCZ9RE`. Web3Forms returned HTTP 200 `success: true` and the page showed the success wording. The email did **not** appear in the Gmail inbox of the account that ran this session, so it went to a different address. **Recipient not verified:** nobody has confirmed it reached JBA. No second test was sent.
+
+## Future CRM and calendar options (not built)
+
+- Web3Forms webhook (Pro) to a CRM or Make/Zapier scenario, to create a lead and task from each request.
+- Google Calendar API: create a tentative event per request; a calendar of crew availability would also allow real slot limits and double-booking protection.
+- A booking tool (Jobber, Housecall Pro, ServiceTitan) if JBA already uses one: its own request form could replace this page's delivery.
+- Resend or similar for a confirmation email to the customer, once JBA approves the wording.
+Each needs JBA's decision, an account owner and a privacy review.
 
 ## Satellite measurement
 
@@ -122,8 +137,9 @@ Storage and email free tiers (Cloudflare, Resend, same date): Workers KV 1,000 w
 
 ## Test results
 
-- Engine and server: 12 tests pass.
-- Headless Chrome against the built page and the real function: 148 checks in 10 scenarios pass (review grid, city search and touch gestures included; roof only, gutter only, guards only, roof + guards, recurring, 3-story, missing satellite, out-of-area address, failed storage, failed network, unavailable date, double submit, back/forward, keyboard).
+- Engine and server: 13 tests pass (email fields, bundle, stable reference, price mismatch, validation, origin, rate limit).
+- Headless Chrome against the built page and the real function, with Web3Forms stubbed inside the page: 152 checks in 10 scenarios pass, including Web3Forms failure, 429 and network failure (error shown, no success, retry keeps the same reference), prepare failure, and double submit (one delivery).
+- The same suite against the staging preview passed except for the scenario that makes the most `/api/book` calls, which hit the preview's own 8-requests-per-10-minutes limit from one IP.
 - Widths 320, 360, 390, 430, 768, 1024, 1440: no horizontal overflow or clipped controls.
 - `npm run build` (with `astro check`): 0 errors.
 - Not tested: Safari, Firefox, real phones, screen readers.
@@ -139,7 +155,7 @@ Storage and email free tiers (Cloudflare, Resend, same date): Workers KV 1,000 w
 
 ## Limitations before launch
 
-1. No delivery or notification.
+1. Delivery recipient unverified (see controlled test). Free plan: no attachments, no server-side call, no domain restriction or CAPTCHA.
 2. No crew calendar, so no double-booking protection. Requests are not appointments.
 3. Rate limit is per server instance. Needs a Cloudflare rate-limit rule and ideally Turnstile.
 4. Duplicate protection is per server instance.
@@ -157,7 +173,8 @@ None yet.
 - [ ] Every statement and badge confirmed or removed
 - [ ] City list reconciled with confirmed coverage
 - [ ] Original images supplied
-- [ ] Storage bound, notification built and tested to an approved address
+- [ ] Confirm in the Web3Forms dashboard (key owner) that the key delivers to JBA's address, and that a second JBA person receives it
+- [ ] Decide on a paid plan (attachments, server-side send, domain restriction, Turnstile)
 - [ ] Rate-limit rule; Turnstile
 - [ ] Privacy policy and consent reviewed
 - [ ] Decide analytics for `/book/`
@@ -167,7 +184,7 @@ None yet.
 
 ## Staging URL
 
-https://feat-instant-book.jbaroofingwa.pages.dev/book/ (draft PR #37). Checked on 2026-12-10: returns 200 with `noindex`; production `/book/` returns 404; roof-only, guards-only and roof + guards flows pass against the deployed function in test mode.
+https://feat-instant-book.jbaroofingwa.pages.dev/book/ (draft PR #37). Checked on 2026-12-10: returns 200 with `noindex`; production `/book/` returns 404; one controlled Web3Forms submission on 2026-12-11 (see above).
 
 ## Walkthrough for review
 
@@ -175,6 +192,6 @@ https://feat-instant-book.jbaroofingwa.pages.dev/book/ (draft PR #37). Checked o
 2. Pick a roof type, drag the before/after picture, set pitch, moss, stories and size.
 3. Add gutter guards or skip.
 4. Enter made-up contact details.
-5. Pick a date, enter an address, request the date. The page confirms the test and says nothing was booked.
+5. Pick a date, enter an address, request the date. On staging this really emails a request, so use only made-up details. The page says the request was received and not confirmed.
 
 Repeat starting from **Gutter cleaning** and **Gutter guards**; choose **3 stories** to see the phone path.
