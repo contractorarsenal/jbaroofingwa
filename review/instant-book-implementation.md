@@ -138,11 +138,29 @@ Storage and email free tiers (Cloudflare, Resend, same date): Workers KV 1,000 w
 ## Test results
 
 - Engine and server: 13 tests pass (email fields, bundle, stable reference, price mismatch, validation, origin, rate limit).
-- Headless Chrome against the built page and the real function, with Web3Forms stubbed inside the page: 152 checks in 10 scenarios pass, including Web3Forms failure, 429 and network failure (error shown, no success, retry keeps the same reference), prepare failure, and double submit (one delivery).
+- Headless Chrome against the built page and the real function, with Web3Forms stubbed inside the page: 148 checks in 10 scenarios pass (after the fidelity pass), including Web3Forms failure, 429 and network failure (error shown, no success, retry keeps the same reference), prepare failure, and double submit (one delivery).
 - The same suite against the staging preview passed except for the scenario that makes the most `/api/book` calls, which hit the preview's own 8-requests-per-10-minutes limit from one IP.
 - Widths 320, 360, 390, 430, 768, 1024, 1440: no horizontal overflow or clipped controls.
 - `npm run build` (with `astro check`): 0 errors.
 - Not tested: Safari, Firefox, real phones, screen readers.
+
+## Visual fidelity pass (2026-12-11)
+
+Reference: `Screen Recording 2026-12-11 at 11.58.51 AM.mov` (1716 x 1224, recorded at 1x, so frames give true pixel sizes). Frames were extracted with ffmpeg and measured; the page was captured at the same viewport, states and scroll offsets and compared side by side. Desktop values live in the last block of `src/styles/book.css` (min-width 901 px). Phones keep the earlier adaptation.
+
+Matched to the recording: container 1181 px; form card 665 px and price card 492 px with a 24 px gap and 28 px padding; 40 px section headings; 140 px roof-type images and 1.45 line height on card titles; 12 px gaps on compact cards; 2:1 before/after frame (561 x 280); satellite and moss callouts; control order (steepness, stories, size, moss photos); smaller price-card text and wider star spacing; sticky price card 16 px from the top; hero heading and logo scale; reviews as a wide strip of equal cards with no controls; FAQ as full-width rows; service areas as a panel with the search at the top right, white county headings with a gold rule and pill chips; compact left-aligned footer.
+
+New images cropped from the recording: shingle moss (light, moderate, thick) and tile moss (light, moderate, heavy) photo cards, about 186 px square.
+
+### Remaining differences (cannot be resolved from the sources)
+- **Hero background photo**: the reference uses a close shingle-roof photo; the original file is not available and no JBA project photo resembles it. The page keeps a JBA project photo.
+- **Before/after images**: the divider only sits at a few positions in the recording, so the full before and after pictures cannot be rebuilt. The older low-resolution crops remain (flat roof 308 x 236 is the weakest) and the flat-roof picture looks more zoomed than the reference.
+- **Badge strip**: the reference scrolls Thumbtack Top Pro, 100% satisfaction, Google Guaranteed and GAF badges. Only the GAF badge is shown, because the others are not confirmed for JBA.
+- **Reviews**: the reference shows other quotes; only the 11 quotes published on JBA's site are used.
+- **Cities**: the reference lists La Conner, Concrete, Lyman, Hamilton and a second Bothell; only confirmed coverage is shown.
+- **Price check**: at 2,250 sq ft (flat, moderate moss, 2 stories) the reference shows $605 and this engine gives $600. Ceiling rounding fixes that point but breaks other recorded prices, so rates are untouched. For JBA's pricing sheet.
+- **Wording kept truthful**: "about 95% accurate" is not claimed; the price-card line "Demonstration pricing, not yet approved by JBA" is kept; the footer link to the standard form and the Call/Text buttons in the service-area panel were removed to match the reference.
+- Page-level scrollbar and the browser frame differ (headless Chrome).
 
 ## Differences from the reference
 
