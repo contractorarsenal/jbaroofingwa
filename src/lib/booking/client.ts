@@ -141,6 +141,8 @@ function init(form: HTMLFormElement) {
       roofChosen: !!state.roofType,
       flatRoof: state.roofType === 'flat',
       pitched: !!state.roofType && state.roofType !== 'flat',
+      asphaltRoof: state.roofType === 'asphalt',
+      tileRoof: state.roofType === 'tile',
       priced: !!state.roofType && !three,
       program: state.program !== 'once',
       guardFigure: hasGuards(state) || state.primary === 'roof',

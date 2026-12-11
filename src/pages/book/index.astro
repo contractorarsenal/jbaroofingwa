@@ -283,18 +283,6 @@ const estimateNote = "Your price is a rough estimate based on the details you en
                   {pitches.map((p) => (<label class="card"><input type="radio" name="pitch" value={p.id} /><img src={img(`pitch-${p.id}`)} alt="" width="192" height="122" /><span class="card-body"><strong>{p.name}</strong><span>{p.text}</span></span></label>))}
                 </div>
               </fieldset>
-              <fieldset data-show="flatRoof">
-                <legend>How much moss or debris is on your flat roof?</legend>
-                <div class="cards three compact">
-                  {mossLevels.map((m) => (<label class="card"><input type="radio" name="moss" value={m.id} /><img src={img(`moss-${m.id}`)} alt="" width="192" height="190" /><span class="card-body"><strong>{m.name}</strong><span>{m.text}</span></span></label>))}
-                </div>
-              </fieldset>
-              <fieldset data-show="pitched">
-                <legend>How much moss is on your roof?</legend>
-                <div class="cards three compact stories">
-                  {['light', 'moderate', 'heavy'].map((m) => (<label class="card"><input type="radio" name="moss2" data-key="moss" value={m} /><span class="card-body"><strong>{m[0].toUpperCase() + m.slice(1)}</strong></span></label>))}
-                </div>
-              </fieldset>
               <fieldset>
                 <legend>How many stories is your home?</legend>
                 <div class="cards three compact stories">
@@ -303,12 +291,30 @@ const estimateNote = "Your price is a rough estimate based on the details you en
               </fieldset>
               <div class="size">
                 <label for="roofSqft">How big is your roof?</label>
-                <div class="size-input"><input id="roofSqft" type="number" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} inputmode="numeric" aria-describedby="roofSqft-range" /><span>sq ft (entered by you)</span></div>
+                <div class="size-input"><input id="roofSqft" type="number" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} inputmode="numeric" aria-describedby="roofSqft-range" /><span>sq ft of roof</span></div>
               <p class="range-note" id="roofSqft-range" data-range-note="roofSqft" hidden>The online range is 500 to 6,000 sq ft.</p>
                 <input type="range" data-num="roofSqft" min={roofSqft.min} max={roofSqft.max} step={roofSqft.step} aria-label="Roof size in square feet" />
                 <div class="ticks" aria-hidden="true"><span>500</span><span>2,000</span><span>4,000</span><span>6,000</span></div>
                 <p class="hint"><span data-show="flatRoof">Not sure? A flat roof is usually close to the floor area under it, plus any overhang. </span>{estimateNote}</p>
               </div>
+              <fieldset data-show="flatRoof">
+                <legend>How much moss or debris is on your flat roof?</legend>
+                <div class="cards three compact">
+                  {mossLevels.map((m) => (<label class="card"><input type="radio" name="moss" value={m.id} /><img src={img(`moss-${m.id}`)} alt="" width="192" height="190" /><span class="card-body"><strong>{m.name}</strong><span>{m.text}</span></span></label>))}
+                </div>
+              </fieldset>
+              <fieldset data-show="asphaltRoof">
+                <legend>How much moss is on your shingles?</legend>
+                <div class="cards three compact">
+                  <label class="card"><input type="radio" name="moss2" data-key="moss" value="light" /><img src={img('moss-asphalt-light')} alt="" width="186" height="185" /><span class="card-body"><strong>Light moss</strong><span>A few small tufts along the shingle edges</span></span></label><label class="card"><input type="radio" name="moss2" data-key="moss" value="moderate" /><img src={img('moss-asphalt-moderate')} alt="" width="186" height="185" /><span class="card-body"><strong>Moderate moss</strong><span>Moss lines along most rows</span></span></label><label class="card"><input type="radio" name="moss2" data-key="moss" value="heavy" /><img src={img('moss-asphalt-heavy')} alt="" width="186" height="185" /><span class="card-body"><strong>Thick moss</strong><span>Thick mats covering the shingles</span></span></label>
+                </div>
+              </fieldset>
+              <fieldset data-show="tileRoof">
+                <legend>How much moss is on your slate or tiles?</legend>
+                <div class="cards three compact">
+                  <label class="card"><input type="radio" name="moss3" data-key="moss" value="light" /><img src={img('moss-tile-light')} alt="" width="186" height="185" /><span class="card-body"><strong>Light</strong><span>Mostly clean, a few leaves and light staining</span></span></label><label class="card"><input type="radio" name="moss3" data-key="moss" value="moderate" /><img src={img('moss-tile-moderate')} alt="" width="186" height="185" /><span class="card-body"><strong>Moderate</strong><span>Needles and leaves in the rows, light moss and staining</span></span></label><label class="card"><input type="radio" name="moss3" data-key="moss" value="heavy" /><img src={img('moss-tile-heavy')} alt="" width="186" height="185" /><span class="card-body"><strong>Heavy</strong><span>Dark moss and algae across the tiles, debris packed in the rows</span></span></label>
+                </div>
+              </fieldset>
               <div data-show="priced">
                 <h3>Choose a one-time cleaning or the Roof Program</h3>
                 <div class="cards two compact">
@@ -401,24 +407,27 @@ const estimateNote = "Your price is a rough estimate based on the details you en
         </section>
 
         <section class="wrap panel areas" aria-labelledby="areas-title">
-          <p class="eyebrow">Service area</p>
-          <h2 id="areas-title">Areas we serve</h2>
-          <input type="search" placeholder="Type your city" aria-label="Search cities" data-city-search />
+          <div class="areas-head">
+            <div><p class="eyebrow">Service area</p><h2 id="areas-title">Areas we serve</h2></div>
+            <input type="search" placeholder="Type your city" aria-label="Search cities" data-city-search />
+          </div>
           <div class="counties">
             {SERVICE_AREAS.map((a) => (<div class="county" data-county><h3>{a.county}</h3><ul>{a.cities.map((c) => <li>{c}</li>)}</ul></div>))}
           </div>
           <p class="muted" data-no-city hidden>Don't see your city? Call us and ask.</p>
-          <div class="nav"><a class="btn btn-gold" href={tel}>Call {phone}</a><a class="btn btn-ghost" href="sms:+12064745996">Text {phone}</a></div>
         </section>
       </main>
     )}
 
     <footer class="foot">
-      <img src="/images/book/logo-bear.png" alt="" width="560" height="483" />
-      <p><strong>JBA Roofing &amp; Remodeling</strong></p>
-      <p>Serving Snohomish County, North King County and Skagit County</p>
-      <p><a href={tel}>{phone}</a> · <a href="/">jbaroofpro.com</a></p>
-      <p><a href="/assessment/">Prefer the standard form? Book an assessment</a></p>
+      <div class="wrap foot-in">
+        <img src="/images/book/logo-bear.png" alt="" width="560" height="483" />
+        <div>
+          <p><strong>JBA Roofing &amp; Remodeling</strong></p>
+          <p>Serving Snohomish County, North King County and Skagit County</p>
+          <p><a href={tel}>{phone}</a> · <a href="/">jbaroofpro.com</a></p>
+        </div>
+      </div>
     </footer>
 
     {open && (

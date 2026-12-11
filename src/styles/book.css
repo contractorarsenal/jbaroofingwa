@@ -309,3 +309,106 @@ input,select,textarea,.btn,.card,.yesno{scroll-margin-block:90px}
 }
 .price-hero .lines{margin-bottom:0}
 .price-hero .lines>div:last-child{padding-bottom:0}
+
+/*
+ * Reference fidelity (desktop). Values measured from frames of the reference recording at a
+ * 1716 px viewport: container 1181, form card 665, price card 492, 24 px column gap, 28 px
+ * card padding. Phones keep the layout above.
+ */
+@media (min-width:901px){
+  .wrap{width:min(1181px,100% - 32px)}
+  .hero h1{font-size:clamp(4.2rem,9vw,8.6rem)}
+  .lead{max-width:31rem}
+  .hero-grid{grid-template-columns:1.16fr 1fr}
+  .hero-logo{width:min(427px,100%)}
+  .flow-wrap{padding-top:var(--s4)}
+  .progress{margin-bottom:28px}
+  .flow{gap:24px}
+  .flow:not([data-step="1"]):not([data-step="6"]){grid-template-columns:665px minmax(0,1fr)}
+  .panel,.price-card{border-radius:18px;padding:28px}
+  .price-card{top:16px;max-height:calc(100vh - 32px)}
+  h2{font-size:2.5rem;margin-bottom:6px}
+  .eyebrow{margin-bottom:2px;font-size:.84rem}
+  h3,h4,legend{font-size:1.2rem;margin-bottom:12px;line-height:1.2}
+  .step h2+.muted{font-size:.9rem;margin:0}
+
+  /* Price card */
+  .price-card p{font-size:.9rem;margin-bottom:.4rem}
+  .price-card .price{font-size:3.9rem;line-height:1;margin-bottom:16px}
+  .price-card .included-box{margin-block:16px;padding:14px;border-radius:10px;font-size:.9rem;line-height:1.55}
+  .price-card .included-box h3{font-size:.92rem;margin-bottom:6px}
+  .lines{margin-block:16px;font-size:.85rem}
+  .lines>div{padding:9px 0;font-size:.85rem}
+  .lines .total{font-size:1.1rem;padding-top:12px}
+  .price-card .rating{font-size:.88rem;margin:18px 0 10px}
+  .price-card .rating .stars{letter-spacing:7px;font-size:.95rem}
+  .price-card .bundle{font-size:.88rem;margin:0}
+
+  /* Cards */
+  .cards{gap:19px;margin-block:16px 0}
+  .cards.compact{gap:12px}
+  .card{border-radius:14px}
+  .card:hover{transform:none;box-shadow:none}
+  .roof-cards .card img{height:140px;object-fit:cover}
+  .card.service img{height:auto;aspect-ratio:350/262}
+  .card:has(input:checked){border-width:1px}
+  .card-body{padding:22px;font-size:1rem;line-height:1.4;gap:6px}
+  .card strong{font-size:1.7rem;line-height:1.45}
+  .compact .card-body{padding:13px 14px;font-size:.86rem;gap:3px}
+  .compact .card strong{font-size:1.12rem;line-height:1.2}
+  .compact .card:not(:has(>img)) .card-body{min-height:0}
+  .card.service .card-body{padding:20px 22px}
+  .card.service strong{font-size:1.7rem}
+
+  /* Questions, measurements */
+  fieldset,.size,[data-show="priced"]{margin-top:22px}
+  legend,.size>label{margin-bottom:12px}
+  .compare{margin-top:24px}
+  .compare-frame{aspect-ratio:2/1;max-width:561px;border-radius:12px}
+  .compare figcaption,.compare p{font-size:.88rem}
+  .satellite,.call-box{margin-block:28px 0;padding:14px 17px;border-width:2px;border-radius:14px;background:#26221a}
+  .satellite>strong{font-size:1.05rem}
+  .satellite p,.call-box p{font-size:.93rem;margin:4px 0 0}
+  .moss-note{padding:14px 18px;margin-bottom:24px;font-size:.93rem}
+  .size{margin-top:22px}
+  .size label{font-size:1.2rem}
+  .size-input input{font-size:1.9rem;min-height:0;padding-bottom:2px}
+  .range-note,.hint{font-size:.93rem;line-height:1.5}
+  .nav{margin-top:28px}
+  .btn{min-height:52px;border-radius:12px;font-size:1.1rem}
+  .btn.block{margin-top:24px}
+  .included-box,.call-box{margin-top:24px;padding:14px 17px}
+  .upsell{margin-top:28px;padding:16px 17px}
+  .program{margin-top:20px;padding:20px}
+
+  /* Reviews: a wide strip, cards cut at the screen edge, no controls */
+  .reviews-block{margin-top:44px}
+  .ratings{gap:14px}
+  .review-list{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:calc(50% - 50vw);padding-inline:calc(50vw - 590px);scroll-padding-inline:calc(50vw - 590px);padding-bottom:4px}
+  .review-list::-webkit-scrollbar{display:none}
+  .review-list:not(.all) .extra{display:flex}
+  .review{flex:0 0 320px;scroll-snap-align:start;padding:20px;gap:18px}
+  .more-reviews{display:none}
+
+  /* FAQ: full-width rows */
+  .faq{max-width:none;margin-top:44px}
+  .faq details{border:1px solid var(--line);border-radius:14px;background:#1f2024;margin-bottom:9px;padding:0 18px}
+  .faq summary{padding:15px 0;font:700 1.15rem var(--display)}
+  .faq details p{margin:0 0 18px}
+
+  /* Service areas: panel, search at the right, three columns of chips */
+  .areas{margin-top:44px;padding:28px}
+  .counties{gap:24px}
+  .county{border:0;background:none;padding:0;border-radius:0}
+  .county h3{border-bottom:3px solid var(--gold);padding-bottom:6px;font-size:1.35rem;color:var(--text)}
+  .counties ul{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .counties li{font-size:.88rem;line-height:1;border:1px solid var(--line);border-radius:999px;padding:9px 14px;background:#2a2b2f}
+  .areas-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:28px}
+  .areas-head input{width:320px;margin:0;max-width:100%}
+  .foot{margin-top:44px;padding:20px 0;text-align:left;background:#23272b;border-top:0}
+  .foot-in{display:flex;align-items:center;gap:16px}
+  .foot img{width:44px;margin:0}
+  .foot p{margin:2px 0;font-size:.88rem}
+  .foot a{color:inherit;text-decoration:none}
+  .foot img{width:52px}
+}

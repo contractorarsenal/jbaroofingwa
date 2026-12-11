@@ -53,7 +53,7 @@ async roofOnly() {
   await b.js(`document.querySelector('.compare-frame input').focus()`); await b.key('ArrowLeft', 'ArrowLeft', 37); ok((await b.js(`document.querySelector('.compare-frame input').value`)) === '79', 'slider keyboard');
   ok(await b.js(`getComputedStyle(document.querySelector('.sat-off')).display!=='none'`), 'satellite fallback shown');
   await pick('pitch', 'steep'); ok((await total()) !== '$665', 'pitch changes price'); await pick('pitch', 'walkable');
-  await pick('moss2', 'heavy'); ok((await total()) === '$1,000', 'heavy tile ' + await total()); await pick('moss2', 'moderate');
+  await pick('moss3', 'heavy'); ok((await total()) === '$1,000', 'heavy tile ' + await total()); await pick('moss3', 'moderate');
   await pick('s-roof', '1'); ok((await total()) === '$580', '1 story tile ' + await total()); await pick('s-roof', '2');
   await pick('roofType', 'flat'); await b.set('input[type=range][data-num="roofSqft"]', 6000, 'input'); await pick('moss', 'heavy'); ok((await total()) === '$2,415', 'slider size ' + await total());
   await b.type('input#roofSqft', '3550'); await b.key('Tab', 'Tab', 9); await pick('moss', 'moderate'); await pick('s-roof', '1'); ok((await total()) === '$825', 'typed size ' + await total());
@@ -150,15 +150,20 @@ async widths() {
 async reviewsAndAreas() {
   await mode('test');
   const metrics = () => b.js(`(()=>{const l=document.querySelector('[data-reviews]');const r=l.getBoundingClientRect();const items=[...l.children].filter(i=>i.getClientRects().length);const inside=items.filter(i=>{const x=i.getBoundingClientRect();return x.left>=r.left-1&&x.right<=r.right+1});const cut=items.filter(i=>{const x=i.getBoundingClientRect();return x.left<r.right-1&&x.right>r.right+1});return {shown:items.length,inside:inside.length,cut:cut.length,widths:new Set(items.map(i=>i.offsetWidth)).size,heights:new Set(items.map(i=>i.offsetHeight)).size,clipped:items.filter(i=>i.scrollHeight>i.clientHeight+1||i.scrollWidth>i.clientWidth+1).length,left:l.scrollLeft}})()`);
-  for (const w of [1440, 1024, 768]) {
+  for (const w of [1440, 1024]) {
     await fresh(w);
+    const strip = await b.js(`(()=>{const l=document.querySelector('[data-reviews]');const items=[...l.children];const hs=new Set(items.map(i=>Math.round(i.getBoundingClientRect().height)));const ws=new Set(items.map(i=>Math.round(i.getBoundingClientRect().width)));return {n:items.length,widths:ws.size,heights:hs.size,scrolls:l.scrollWidth>l.clientWidth,pageOverflow:document.documentElement.scrollWidth>document.documentElement.clientWidth,more:getComputedStyle(document.querySelector('[data-more-reviews]')).display}})()`);
+    ok(strip.n === 11 && strip.widths === 1 && strip.heights === 1 && strip.scrolls && !strip.pageOverflow && strip.more === 'none', `review strip ${w}: ${JSON.stringify(strip)}`);
+  }
+  {
+    await fresh(768);
     const m = await metrics();
-    ok(m.shown === 6 && m.inside === 6 && !m.cut && m.widths === 1 && m.heights === 1 && !m.clipped, `review grid ${w}: ${JSON.stringify(m)}`);
+    ok(m.shown === 6 && m.inside === 6 && !m.cut && m.widths === 1 && m.heights === 1 && !m.clipped, `review grid 768: ${JSON.stringify(m)}`);
     await b.click('[data-more-reviews]');
     const all = await metrics();
-    ok(all.shown === 11 && !all.clipped && all.heights === 1, `all reviews ${w}: ${JSON.stringify(all)}`);
+    ok(all.shown === 11 && !all.clipped && all.heights === 1, `all reviews 768: ${JSON.stringify(all)}`);
     await b.click('[data-more-reviews]');
-    ok((await metrics()).shown === 6, `fewer again ${w}`);
+    ok((await metrics()).shown === 6, 'fewer again 768');
   }
   for (const w of [390, 320]) {
     await fresh(w);
@@ -172,7 +177,7 @@ async reviewsAndAreas() {
   }
   await fresh(1440);
   await b.sleep(1500);
-  ok((await metrics()).left === 0, 'nothing moves by itself');
+  ok((await b.js(`document.querySelector('[data-reviews]').scrollLeft`)) === 0, 'nothing moves by itself');
   const body = await b.js(`document.body.innerText`);
   ok(!/Google Guaranteed|Top Pro|satisfaction guaranteed|verified customer|Contractor Arsenal/i.test(body), 'no unverified credential or agency text');
   ok(!(await b.js(`!!document.querySelector('a[href*="contractorarsenal"], img[src*="badge-google"], img[src*="badge-toppro"]')`)), 'no agency link or removed badge');
