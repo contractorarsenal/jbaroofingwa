@@ -61,7 +61,15 @@ export const PRICING = {
     maxDaysAhead: 90,
     /** Dates that cannot be requested (YYYY-MM-DD). [demo] */
     blockedDates: ['2026-12-25', '2027-01-01'],
-    maxPhotos: 6,
-    maxPhotoBytes: 6 * 1024 * 1024,
+  },
+  /**
+   * Web3Forms delivery. The access key is a public, browser-side key by design (the
+   * same model as the site's other forms). Web3Forms' docs reserve server-side calls
+   * and file attachments for paid plans, so the browser submits and /api/book prepares
+   * the validated fields. Where the key delivers is set in the Web3Forms dashboard.
+   */
+  delivery: {
+    endpoint: 'https://api.web3forms.com/submit',
+    accessKey: '182066d1-996d-49a9-a21c-ed06d03aeea6',
   },
 };

@@ -64,7 +64,7 @@ const estimateNote = "Your price is a rough estimate based on the details you en
   </head>
   <body>
     {!PRICING.approved && (
-      <p class="staging" role="note"><strong>Staging preview.</strong> Prices, discounts and review figures are not yet approved by JBA. Bookings are not sent.</p>
+      <p class="staging" role="note"><strong>Staging preview.</strong> Prices, discounts and review figures are not yet approved by JBA. Requests sent from this page are delivered to JBA's inbox, so use made-up details unless you want JBA to follow up.</p>
     )}
     <header class="top">
       <div class="wrap">
@@ -197,7 +197,7 @@ const estimateNote = "Your price is a rough estimate based on the details you en
                 <p class="eyebrow">Last step</p>
                 <h2 tabindex="-1" data-contact-title>Where should we send your price?</h2>
                 <p class="muted" data-contact-intro>Fill this in so we can follow up about your quote. Your price shows up right after.</p>
-                <p class="staging-note">Staging test: nothing is emailed or texted. Please use made-up details.</p>
+                <p class="staging-note">Staging test: the final step emails a request to JBA. Please use made-up details.</p>
                 <div class="fields two">
                   <label>First name<input name="firstName" aria-describedby="err-firstName" autocomplete="given-name" required maxlength="60" /><small id="err-firstName" data-error="firstName"></small></label>
                   <label>Last name<input name="lastName" aria-describedby="err-lastName" autocomplete="family-name" required maxlength="60" /><small id="err-lastName" data-error="lastName"></small></label>
@@ -219,22 +219,12 @@ const estimateNote = "Your price is a rough estimate based on the details you en
                   <p class="hint warn" data-area-note hidden>This address isn't in a city on our list. We'll confirm we can serve it before booking.</p>
                   <label>Arrival window<select name="window" aria-describedby="err-window">{PRICING.booking.arrivalWindows.map((w) => <option>{w}</option>)}</select><small id="err-window" data-error="window"></small></label>
                   <label>Notes (gate code, pets, etc.)<textarea name="notes" aria-describedby="err-notes" rows="3" maxlength="1000"></textarea><small id="err-notes" data-error="notes"></small></label>
-                  <div>
-                    <p class="field-label">Add photos of your roof or gutters (optional)</p>
-                    <label class="dropzone" data-dropzone>
-                      <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple data-photos />
-                      <strong>Tap to add photos</strong>
-                      <span>Helps us check moss and debris before we arrive. Up to {PRICING.booking.maxPhotos} photos.</span>
-                    </label>
-                    <ul class="thumbs" data-thumbs></ul>
-                    <small class="error" data-error="photos"></small>
-                  </div>
                 </div>
                 <input class="hp" name="company_website" tabindex="-1" autocomplete="off" aria-hidden="true" />
                 <p class="form-error" role="alert" data-form-error hidden></p>
                 <button type="submit" class="btn btn-gold block" data-submit>Request this date</button>
                 <p class="center"><strong>No credit card needed to book.</strong> <span class="muted">Roof Program members add a card at the first visit and pay only when we come out.</span></p>
-                <p class="staging-note center">Staging test: requests from this page aren't sent to JBA. Final price is confirmed after an on-site look.</p>
+                <p class="muted center">Your appointment is not confirmed until JBA contacts you. Final price is confirmed after an on-site look.</p>
                 <button type="button" class="btn btn-ghost" data-back>Back</button>
               </div>
 

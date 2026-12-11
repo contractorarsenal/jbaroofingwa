@@ -5,16 +5,13 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const { onRequestPost } = await import('../../functions/api/book.ts');
 const types = { '.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.jpg':'image/jpeg' };
-let mode = 'test'; const store = new Map(); let ipn = 0;
+let ipn = 0;
 export const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
-  if (u.pathname === '/__mode') { mode = u.searchParams.get('m'); res.end(JSON.stringify([...store.keys()])); return; }
-  if (u.pathname === '/__store') { res.end(JSON.stringify([...store].filter(([k]) => k.startsWith('booking:')).map(([, v]) => JSON.parse(v)))); return; }
   if (u.pathname === '/api/book') {
     const chunks = []; for await (const c of req) chunks.push(c);
     const request = new Request('http://localhost' + req.url, { method: req.method, headers: { 'content-type': req.headers['content-type'], 'CF-Connecting-IP': 'e' + ++ipn }, body: Buffer.concat(chunks) });
-    const env = mode === 'test' ? {} : { BOOKING_KV: { get: async () => null, put: async (k, v) => { if (mode === 'fail') throw new Error('x'); store.set(k, v); } } };
-    const out = await onRequestPost({ request, env });
+    const out = await onRequestPost({ request });
     res.writeHead(out.status, Object.fromEntries(out.headers)); res.end(await out.text()); return;
   }
   let f = path.join(ROOT, 'dist', path.normalize(u.pathname));

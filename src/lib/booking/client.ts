@@ -17,7 +17,6 @@ function init(form: HTMLFormElement) {
   let step = 1;
   let quoteRequest = false;
   let programChoice: 'annual' | 'springFall' = 'annual';
-  let photos: File[] = [];
   let busy = false;
   let key = crypto.randomUUID();
 
@@ -306,43 +305,6 @@ function init(form: HTMLFormElement) {
     go(Math.min(target, 5), false);
   });
 
-  // Photos
-  const photoInput = $<HTMLInputElement>('[data-photos]');
-  const drop = $('[data-dropzone]');
-  function addPhotos(list: FileList | null) {
-    const { maxPhotos, maxPhotoBytes } = PRICING.booking;
-    let error = '';
-    for (const f of list ?? []) {
-      if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(f.type)) error = 'Photos must be JPG, PNG, WEBP or HEIC images.';
-      else if (f.size > maxPhotoBytes) error = 'Each photo must be 6 MB or smaller.';
-      else if (photos.length >= maxPhotos) error = `Add up to ${maxPhotos} photos.`;
-      else photos.push(f);
-    }
-    photoInput.value = '';
-    $('[data-error="photos"]').textContent = error;
-    renderThumbs();
-  }
-  function renderThumbs() {
-    const ul = $('[data-thumbs]');
-    $$<HTMLImageElement>('img', ul).forEach((i) => URL.revokeObjectURL(i.src));
-    ul.replaceChildren(...photos.map((f, i) => {
-      const li = el('li');
-      const img = document.createElement('img');
-      img.src = URL.createObjectURL(f);
-      img.alt = `Photo ${i + 1}`;
-      const b = el('button', '×') as HTMLButtonElement;
-      b.type = 'button';
-      b.setAttribute('aria-label', `Remove photo ${i + 1}`);
-      b.addEventListener('click', () => { photos.splice(i, 1); renderThumbs(); });
-      li.appendChild(img);
-      li.appendChild(b);
-      return li;
-    }));
-  }
-  photoInput.addEventListener('change', () => addPhotos(photoInput.files));
-  drop.addEventListener('dragover', (e) => e.preventDefault());
-  drop.addEventListener('drop', (e) => { e.preventDefault(); addPhotos(e.dataTransfer?.files ?? null); });
-
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     // Enter pressed on an earlier step acts like that step's Next button.
@@ -357,18 +319,28 @@ function init(form: HTMLFormElement) {
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
     renderPrice(q);
-    const data = new FormData();
-    data.set('payload', JSON.stringify({ selection: state, contact: contact(), schedule: schedule(), clientTotal: q.manual ? null : q.total, idempotencyKey: key }));
-    data.set('company_website', field('company_website').value);
-    photos.forEach((f) => data.append('photos', f));
     try {
-      const res = await fetch('/api/book', { method: 'POST', body: data, signal: AbortSignal.timeout(30000) });
-      const out = (await res.json()) as { ok?: boolean; error?: string; reference: string; stored: boolean; kind: string; photoCount: number };
-      if (!res.ok || out.ok !== true || !out.reference) throw new Error(out.error || '');
-      done(out);
+      // 1. The server re-checks everything, prices the request itself and returns the email fields.
+      const prep = await fetch('/api/book', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ selection: state, contact: contact(), schedule: schedule(), clientTotal: q.manual ? null : q.total, idempotencyKey: key, company_website: field('company_website').value }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const ready = (await prep.json().catch(() => null)) as { ok?: boolean; error?: string; reference?: string; kind?: string; fields?: Record<string, string> } | null;
+      if (!prep.ok || !ready?.ok || !ready.reference || !ready.fields) throw new BookingError(ready?.error || '');
+      // 2. Web3Forms delivers it. Success is shown only if Web3Forms says it was sent.
+      const data = new FormData();
+      data.set('access_key', PRICING.delivery.accessKey);
+      for (const [name, value] of Object.entries(ready.fields)) data.set(name, value);
+      const sent = await fetch(PRICING.delivery.endpoint, { method: 'POST', headers: { Accept: 'application/json' }, body: data, signal: AbortSignal.timeout(30000) });
+      const result = (await sent.json().catch(() => null)) as { success?: boolean; message?: string } | null;
+      if (!sent.ok || result?.success !== true) {
+        throw new BookingError(sent.status === 429 ? 'Too many requests right now. Please wait a minute and try again, or call (206) 474-5996.' : '');
+      }
+      done({ reference: ready.reference, kind: ready.kind ?? 'booking_request' });
     } catch (err) {
-      const message = err instanceof Error && err.name === 'Error' && err.message;
-      errorBox.textContent = message || "Your request didn't go through. Check your connection and try again, or call (206) 474-5996.";
+      errorBox.textContent = (err instanceof BookingError && err.message) || "Your request didn't go through, so nothing was sent. Check your connection and try again, or call (206) 474-5996.";
       errorBox.hidden = false;
     } finally {
       busy = false;
@@ -378,12 +350,12 @@ function init(form: HTMLFormElement) {
     }
   });
 
-  function done(out: { reference: string; stored: boolean; kind: string; photoCount: number }) {
+  function done(out: { reference: string; kind: string }) {
     const quoteKind = out.kind === 'quote_request';
-    $('[data-done-title]').textContent = !out.stored ? 'Test request checked' : quoteKind ? 'Quote request received' : 'Booking request received';
-    $('[data-done-text]').textContent = !out.stored
-      ? 'This is a staging preview, so nothing was sent to JBA and no appointment was booked.'
-      : 'Your appointment is not confirmed until JBA contacts you about the date and arrival window.';
+    $('[data-done-title]').textContent = quoteKind ? 'Quote request received' : 'Booking request received';
+    $('[data-done-text]').textContent = quoteKind
+      ? 'Your quote request has been received. Our team will contact you to confirm details. Nothing is booked yet.'
+      : 'Your booking request has been received. Our team will contact you to confirm availability.';
     $('[data-done-ref]').textContent = out.reference;
     go(6);
   }
@@ -438,6 +410,8 @@ function citySearch() {
     $('[data-no-city]').hidden = found > 0;
   });
 }
+
+class BookingError extends Error {}
 
 function el(tag: string, text = '', cls = ''): HTMLElement {
   const e = document.createElement(tag);

@@ -16,7 +16,19 @@ const ok = (c, m) => (c ? pass++ : fails.push(m));
 const total = () => b.js(`document.querySelector('.price-card [data-total]').textContent`);
 const step = () => b.js(`document.querySelector('.flow').dataset.step`);
 const text = (s) => b.js(`document.querySelector(${JSON.stringify(s)})?.textContent.trim()`);
-const mode = (m) => fetch(`${BASE}/__mode?m=${m}`);
+// Web3Forms is stubbed inside the page: the request body is recorded and a scripted response returned.
+// Nothing here can reach the real service, even when run against a deployed preview.
+const STUB = `(() => { const real = window.fetch.bind(window); window.__w3f = { calls: [], mode: 'ok' };
+window.fetch = async (url, init) => { if (!String(url).startsWith('https://api.web3forms.com/')) return real(url, init);
+const f = {}; for (const [k, v] of init.body.entries()) f[k] = v; window.__w3f.calls.push(f); await new Promise((r) => setTimeout(r, 150));
+const m = window.__w3f.mode; if (m === 'net') throw new TypeError('Failed to fetch');
+if (m === '429') return new Response(JSON.stringify({ success: false, message: 'Too may requests. Please try later!' }), { status: 429 });
+if (m === 'fail') return new Response(JSON.stringify({ success: false, body: { message: 'Invalid key' } }), { status: 400 });
+return new Response(JSON.stringify({ success: true, body: { message: 'Email sent successfully!' } }), { status: 200 }); }; })();`;
+await b.send('Page.addScriptToEvaluateOnNewDocument', { source: STUB });
+let w3mode = 'ok';
+const mode = async (m) => { w3mode = m === 'fail' ? 'fail' : 'ok'; };
+const calls = () => b.js(`window.__w3f.calls`);
 const pick = (name, v) => b.click(`input[name="${name}"][value="${v}"]`);
 const next = () => b.click('[data-panel]:not([hidden]) [data-next]');
 const back = () => b.click('[data-panel]:not([hidden]) [data-back]');
@@ -28,7 +40,7 @@ const contact = async () => { for (const [n, v] of [['firstName', 'Test'], ['las
 const date = (d = 3) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
 const schedule = async (address = '100 Test Ave, Everett, WA', d = date()) => { await b.set('input[name="date"]', d); await b.set('input[name="address"]', address); };
 const submit = async () => { await b.click('[data-submit]'); await b.sleep(900); };
-const fresh = async (w = 1440) => { await b.size(w); await b.goto(`${BASE}/book/`); };
+const fresh = async (w = 1440) => { await b.size(w); await b.goto(`${BASE}/book/`); await b.js(`window.__w3f.mode=${JSON.stringify(w3mode)}`); };
 const only = process.argv[2];
 const scenarios = {
 async roofOnly() {
@@ -55,8 +67,10 @@ async roofOnly() {
   await back(); ok((await b.js(`document.querySelector('input[name="email"]').value`)) === 'test@example.test', 'contact kept'); await next();
   await submit(); ok((await text('[data-error="date"]')).length > 0 && (await step()) === '5', 'date required');
   await schedule('100 Test Ave, Everett, WA', '2026-12-25'); await submit(); ok((await text('[data-error="date"]')).includes("can't take"), 'unavailable date');
-  await schedule(); await submit();
-  ok((await step()) === '6' && (await text('[data-done-title]')) === 'Test request checked', 'test-mode wording ' + await text('[data-done-title]') + await text('[data-form-error]'));
+  const shownTotal = await total(); await schedule(); await submit();
+  ok((await step()) === '6' && (await text('[data-done-title]')) === 'Booking request received', 'success wording ' + await text('[data-done-title]') + await text('[data-form-error]'));
+  ok((await text('[data-done-text]')) === 'Your booking request has been received. Our team will contact you to confirm availability.', 'exact success sentence');
+  const sent = await calls(); ok(sent.length === 1 && sent[0].access_key && sent[0].Services === 'Roof cleaning & moss removal' && sent[0]['Estimated total'] === shownTotal && sent[0]['Roof details'].includes('6000 sq ft') && sent[0]['Preferred date'] && sent[0]['Service address'] === '100 Test Ave, Everett, WA' && sent[0].phone === '2065550100' && sent[0].email === 'test@example.test' && sent[0]['Pricing status'].includes('DEMONSTRATION') && /^JBA-\d{8}-[A-Z2-9]{6}$/.test(sent[0].Reference), 'email fields ' + JSON.stringify(sent[0]));
   ok(!(await b.js(`document.body.innerText.includes("You're booked")`)), 'no false confirmation');
   ok(!(await b.js(`location.href.includes('test@')`)), 'no PII in url');
 },
@@ -67,8 +81,7 @@ async gutterOnly() {
   await b.set('input[type=range][data-num="gutterFeet"]', 300, 'input'); ok((await total()) !== '$195', 'feet recalculates'); await pick('frequency', 'once');
   await next(); await pick('addRoof', 'no'); await pick('addGuards', 'no'); await next(); await contact(); await schedule(); await submit();
   ok((await text('[data-done-title]')) === 'Booking request received', 'stored wording ' + await text('[data-done-title]'));
-  ok((await text('[data-done-text]')).includes('not confirmed'), 'not confirmed wording');
-  const rec = (await (await fetch(`${BASE}/__store`)).json()).at(-1); ok(rec.contact.email === 'test@example.test' && rec.quote.total === 435 && rec.selection.gutterFeet === 300 && rec.status === 'requested', 'record complete ' + JSON.stringify(rec.quote));
+  const rec = (await calls()).at(-1); ok(rec.email === 'test@example.test' && rec['Estimated total'] === '$435' && rec['Gutter details'].includes('300 ft') && rec['Request type'].includes('NOT confirmed'), 'record complete ' + JSON.stringify(rec));
 },
 async guardsOnly() {
   await mode('test'); await fresh(768);
@@ -90,11 +103,8 @@ async roofPlusGuards() {
   await next(); await contact();
   await b.js(`history.back()`); await b.sleep(300); ok((await step()) === '4', 'browser back'); await b.js(`history.forward()`); await b.sleep(300); ok((await step()) === '5' && (await total()) === '$3,820', 'forward keeps total');
   await schedule();
-  const { root } = await b.send('DOM.getDocument'); const { nodeId } = await b.send('DOM.querySelector', { nodeId: root.nodeId, selector: '[data-photos]' });
-  const shots = `${ROOT}public/images/book/`;
-  await b.send('DOM.setFileInputFiles', { nodeId, files: [shots + 'roof-flat.webp', shots + 'moss-light.webp'] }); await b.sleep(300);
-  ok((await b.js(`document.querySelectorAll('[data-thumbs] li').length`)) === 2, 'thumbs'); await b.click('[data-thumbs] button'); ok((await b.js(`document.querySelectorAll('[data-thumbs] li').length`)) === 1, 'remove photo');
   await submit(); ok((await step()) === '6', 'bundle submitted ' + await text('[data-form-error]'));
+  const bundle = (await calls()).at(-1); ok(bundle['Estimated total'] === '$3,820' && bundle['Itemized price'].includes('TOTAL: $3,820') && bundle['Itemized price'].includes('Bundle: 10% off') && bundle['Services'].includes('Gutter guards (') && bundle['Add-ons'].includes('Gutter guards (added)'), 'bundle email ' + JSON.stringify(bundle));
 },
 async threeStory() {
   await mode('store'); await fresh(320);
@@ -108,12 +118,17 @@ async failuresAndArea() {
   await pick('primary', 'gutter'); await next(); await next(); await next(); await contact();
   await schedule('500 Pike St, Tacoma, WA'); await b.js(`document.querySelector('[data-submit]').focus()`);
   ok(await b.js(`!document.querySelector('[data-area-note]').hidden`), 'out of area note');
-  await submit(); ok((await step()) === '5' && (await text('[data-form-error]')).includes("couldn't save"), 'storage failure shown ' + await text('[data-form-error]'));
-  await b.send('Network.setBlockedURLs', { urls: ['*/api/book'] }); await submit(); ok((await step()) === '5' && (await text('[data-form-error]')).includes("didn't go through"), 'network failure ' + await text('[data-form-error]'));
-  await b.send('Network.setBlockedURLs', { urls: ['*web3forms*'] });
-  await mode('store'); const before = (await (await fetch(`${BASE}/__store`)).json()).length;
+  await submit(); ok((await step()) === '5' && (await text('[data-form-error]')).includes('nothing was sent') && !(await b.js(`document.body.innerText.includes('has been received')`)), 'delivery failure shown, no success ' + await text('[data-form-error]'));
+  ok(await b.js(`!document.querySelector('[data-submit]').disabled`), 'retry enabled after failure');
+  const first = (await calls()).at(-1).Reference;
+  await b.js(`window.__w3f.mode='429'`); await submit(); ok((await step()) === '5' && (await text('[data-form-error]')).includes('Too many'), 'rate limit shown ' + await text('[data-form-error]'));
+  await b.js(`window.__w3f.mode='net'`); await submit(); ok((await step()) === '5' && (await text('[data-form-error]')).includes('nothing was sent'), 'network failure ' + await text('[data-form-error]'));
+  await b.send('Network.setBlockedURLs', { urls: ['*/api/book'] }); await submit(); ok((await step()) === '5' && (await text('[data-form-error]')).includes('nothing was sent'), 'prepare failure ' + await text('[data-form-error]'));
+  await b.send('Network.setBlockedURLs', { urls: ['*nothing-blocked*'] });
+  await b.js(`window.__w3f.mode='ok'`); const before = (await calls()).length;
   await b.js(`const s=document.querySelector('[data-submit]');s.click();s.click();document.querySelector('[data-form]').requestSubmit()`); await b.sleep(1200);
-  const all = await (await fetch(`${BASE}/__store`)).json(); ok(all.length === before + 1 && all.at(-1).serviceAreaReview === true, 'single record, flagged ' + (all.length - before));
+  const all = await calls(); ok(all.length === before + 1 && all.at(-1)['Address outside listed cities'].startsWith('YES') && all.at(-1).Reference === first, 'one delivery, flagged, same reference on retry ' + (all.length - before));
+  ok((await step()) === '6', 'success after retry');
 },
 async keyboard() {
   await mode('test'); await fresh();
