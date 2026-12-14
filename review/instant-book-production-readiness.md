@@ -30,23 +30,32 @@ Whether the sample images are real JBA jobs, stock or illustrations is unknown. 
 
 ## 2. Production-readiness checklist
 
-### Launch blockers (in priority order)
+Status 2026-12-14. PR #37 is feature-complete for client review and stays a draft. Nothing is live.
 
-1. **Web3Forms delivery verified.** Done only when someone at JBA confirms receipt.
-   - The key owner opens the Web3Forms dashboard and confirms the key's destination address, then checks that the staging test (subject starts `[STAGING TEST]`, reference JBA-20261211-TCZ9RE) arrived at JBA's inbox, and its spam folder.
-   - Confirm a second JBA person also receives requests, and that the monthly free-plan limit suits expected volume.
-   - If it did not arrive, fix the dashboard recipient first. Only then send one more made-up test, with approval.
-2. **Pricing approved by Jhony.** `review/instant-book-pricing-approval.md`: every rate marked Reference or Placeholder, bundle and program discounts and terms, minimum charges, the $605-versus-$600 point (2,250 sq ft, flat, moderate moss), blocked dates, arrival windows, 3-story phone rule. Then `approved: true` in `src/lib/booking/config.ts`. Pricing is not to be changed to match the recording.
-3. **Statements and figures confirmed or removed.** Program terms (3-year rate lock, 24-hour card charge, cancellation), the warranties, "GAF Master Elite" wording, Google 5.0 / 111 and Thumbtack 4.9 / 465 (re-check on launch day; last checked 2026-12-10), "Licensed" label.
-4. **Privacy and consent.** Review the SMS/email consent sentence, the privacy policy and terms against what this form collects and sends to Web3Forms.
-5. **Abuse protection.** A Cloudflare rate-limit rule for `/api/book` (account owner; the in-code limit is per server instance only).
-6. **Switch-on steps** (after 1 to 5): remove the staging banner and staging notes, take the PR out of draft, merge with explicit approval, verify the Cloudflare deployment and live `/book/`, then decide where appointment buttons point.
-7. **Safari and iPhone check** of the booking flow (only Chrome was tested).
+### Done
+- **Web3Forms delivery:** confirmed received by Jhony (recorded 2026-12-14 on Jay's confirmation; staging test JBA-20261211-TCZ9RE).
+- **Roof-size estimate and aerial photo:** working on staging. Free sources only, no keys or billing: USA Structures building outlines (FEMA / ORNL, CC BY 4.0, credited) and USGS NAIP Plus photos (public domain, credited). Jhony accepts the prototype's precision; that is his standard, not proof of accuracy. Results are labelled estimates and the customer can always change the size.
+- **Security check:** no secrets in the build (only the Web3Forms key, public by design); `/api/book` and `/api/measure` refuse production requests until pricing is approved, check origin and content type, cap body size and rate-limit per server instance; the address lookup sends only house number and ZIP or city.
+- **Privacy check:** `/book/` loads no analytics and stores nothing in the browser; no personal data in URLs. The privacy policy now describes the roof-size lookup and aerial photo (wording needs JBA approval, below).
+- **Mobile check:** booking flow, estimate and photo at 390 px (Chrome only).
 
-### Optional improvements
-- Original or approved replacement hero and before/after images (see section 1).
-- Paid Web3Forms plan: photo attachments, domain restriction, CAPTCHA, server-side send (closes the "fields pass through the browser" gap).
-- Cloudflare Turnstile; analytics decision for `/book/` (none today).
-- Confirmation email to the customer; CRM or calendar hookup; crew calendar so slots can be limited.
-- Satellite-derived roof-size estimate: connected on staging (free USA Structures building outlines, CC BY 4.0), not yet tested by hand. Jhony says the precision of their prototype is enough for the business; that is their standard, not proof of accuracy.
-- Accessibility pass with a screen reader; real-phone testing beyond Safari.
+### Launch blockers
+1. **Pricing and maintenance plans approved by Jhony in writing.** Every value in `review/instant-book-pricing-approval.md`: rates, minimums, bundle and program discounts, program terms (3-year rate lock, 24-hour card charge, cancellation), warranties, the $605 vs $600 point, blocked dates and arrival windows. Then set `approved: true` in `src/lib/booking/config.ts`. Until then production shows "not open yet" by design.
+2. **Statements confirmed or removed:** "GAF Master Elite" wording, "Licensed" label, Google 5.0 / 111 and Thumbtack 4.9 / 465 (re-check on launch day).
+3. **Privacy wording approved by JBA:** the consent sentence on the contact step and the new privacy-policy section on the roof-size lookup.
+4. **Rate-limit rule in Cloudflare** for `/api/book` and `/api/measure` (account owner; the in-code limit is per instance only). Needs owner approval of the dashboard change.
+5. **Safari on a real iPhone:** one pass through the booking flow, including the estimate.
+
+### Production deployment steps (only with Jay's authorization)
+1. Confirm blockers 1 to 5 are closed and recorded in this file.
+2. On `feat/instant-book`: set `approved: true` and the approved pricing `version`; remove the staging banner and staging-only notes; `npm run build` passes.
+3. Review `git status` and `git diff origin/main...feat/instant-book`; confirm only Instant Book files and the privacy-policy section change.
+4. Take PR #37 out of draft; merge only with explicit approval.
+5. After merge: confirm Cloudflare's check run succeeded; load `https://jbaroofpro.com/book/` and run one estimate lookup; send one clearly marked test booking only if JBA agrees; confirm `/assessment/` and other pages are unchanged.
+6. Decide separately (with approval) whether any site buttons should point to `/book/`.
+7. Rollback: revert the merge commit on `main` (no force-push).
+
+### Future improvements (not required for launch)
+- **Sharper aerial photos:** King County 2025 imagery (3 in per pixel) is far clearer, but it is EagleView imagery under a non-public license. Needs written permission from King County GIS (and EagleView) for commercial web display. Covers King and southwest Snohomish only.
+- Original or approved replacement before/after images (section 1).
+- Paid Web3Forms features (attachments, CAPTCHA, server-side send), Cloudflare Turnstile, customer confirmation email, calendar or CRM hookup, screen-reader pass.
