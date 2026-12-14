@@ -137,6 +137,16 @@ const settings = defineCollection({
     // blank until the client supplies an edited drone clip — the Hero always
     // renders its still image when this is empty, never a placeholder video.
     heroVideoUrl: z.string().optional(),
+    // Homepage hero text, editable from the client dashboard (RDHQ Website Manager).
+    // Hero.astro falls back to the original wording when a value is missing.
+    homeHero: z
+      .object({
+        eyebrow: z.string().optional(),
+        heading: z.string().optional(),
+        highlight: z.string().optional(),
+        description: z.string().optional(),
+      })
+      .default({}),
 
     defaultSeoTitle: z.string(),
     defaultMetaDescription: z.string(),

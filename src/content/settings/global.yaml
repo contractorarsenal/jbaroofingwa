@@ -99,6 +99,14 @@ global:
   # Hero always falls back to its still image when this is empty.
   heroVideoUrl: ""
 
+  # Homepage hero text (top of the homepage). "highlight" is shown in the
+  # accent colour right after the heading.
+  homeHero:
+    eyebrow: "Roofing · Northwest Washington"
+    heading: "A Better Roof Starts With The"
+    highlight: "Right Roofer."
+    description: "Roof replacement, repair, inspection, cleaning, and maintenance for homeowners across King and Snohomish Counties, select Skagit County cities, and Bellingham."
+
   defaultSeoTitle: "JBA Roofing | Roof Replacement & Repair in King County, WA"
   defaultMetaDescription: "JBA Roofing provides roof replacement, repair, inspection, cleaning, and maintenance across King and Snohomish counties, select Skagit County cities, and Bellingham in Washington. Free estimates, financing available."
   defaultOgImage: /images/og/default-og.jpg

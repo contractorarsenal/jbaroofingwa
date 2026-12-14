@@ -13,6 +13,14 @@ const settings = await getGlobalSettings();
 const heroProject = await getEntry('projects', 'project-01-shingle-roof-replacement');
 const replacementService = await getEntry('services', 'roof-replacement');
 const heroImage = heroProject?.data.droneImages[0] ?? replacementService?.data.heroImage;
+const hero = {
+  eyebrow: settings.homeHero?.eyebrow || 'Roofing · Northwest Washington',
+  heading: settings.homeHero?.heading || 'A Better Roof Starts With The',
+  highlight: settings.homeHero?.highlight ?? 'Right Roofer.',
+  description:
+    settings.homeHero?.description ||
+    'Roof replacement, repair, inspection, cleaning, and maintenance for homeowners across King and Snohomish Counties, select Skagit County cities, and Bellingham.',
+};
 ---
 
 <section class="hero" data-nav-theme="dark">
@@ -45,12 +53,9 @@ const heroImage = heroProject?.data.droneImages[0] ?? replacementService?.data.h
 
   <div class="container hero__inner">
     <div class="hero__content">
-      <p class="eyebrow eyebrow--inverse hero__anim hero__anim--1">Roofing &middot; Northwest Washington</p>
-      <h1 class="h1 hero__headline hero__anim hero__anim--2">A Better Roof Starts With The <span class="accent-text">Right Roofer.</span></h1>
-      <p class="hero__sub hero__anim hero__anim--3">
-        Roof replacement, repair, inspection, cleaning, and maintenance for
-        homeowners across King and Snohomish Counties, select Skagit County cities, and Bellingham.
-      </p>
+      <p class="eyebrow eyebrow--inverse hero__anim hero__anim--1">{hero.eyebrow}</p>
+      <h1 class="h1 hero__headline hero__anim hero__anim--2">{hero.heading}{hero.highlight && <> <span class="accent-text">{hero.highlight}</span></>}</h1>
+      <p class="hero__sub hero__anim hero__anim--3">{hero.description}</p>
       <div class="hero__actions hero__anim hero__anim--4">
         <Button href={settings.primaryCtaDestination} analyticsEvent="estimate_cta_click" analyticsLocation="hero_primary">
           Get a Free Estimate
