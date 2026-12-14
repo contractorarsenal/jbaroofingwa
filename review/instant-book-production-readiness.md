@@ -34,7 +34,7 @@ Status 2026-12-14. PR #37 is feature-complete for client review and stays a draf
 
 ### Done
 - **Web3Forms delivery:** confirmed received by Jhony (recorded 2026-12-14 on Jay's confirmation; staging test JBA-20261211-TCZ9RE).
-- **Roof-size estimate and aerial photo:** working on staging. Free sources only, no keys or billing: USA Structures building outlines (FEMA / ORNL, CC BY 4.0, credited) and USGS NAIP Plus photos (public domain, credited). Jhony accepts the prototype's precision; that is his standard, not proof of accuracy. Results are labelled estimates and the customer can always change the size.
+- **Roof-size estimate and aerial photo:** working on staging. Free sources only, no keys or billing: USA Structures building outlines (FEMA / ORNL, CC BY 4.0, credited) and aerial photos from NOAA's 2025 Everett imagery where it covers the house (25 cm per pixel, CC0, credited; read in the browser straight from NOAA's public storage, about 1 to 3 MB per lookup) and USGS NAIP Plus elsewhere (about 1 m per pixel, public domain, credited). Jhony accepts the prototype's precision; that is his standard, not proof of accuracy. Results are labelled estimates and the customer can always change the size.
 - **Security check:** no secrets in the build (only the Web3Forms key, public by design); `/api/book` and `/api/measure` refuse production requests until pricing is approved, check origin and content type, cap body size and rate-limit per server instance; the address lookup sends only house number and ZIP or city.
 - **Privacy check:** `/book/` loads no analytics and stores nothing in the browser; no personal data in URLs. The privacy policy now describes the roof-size lookup and aerial photo (wording needs JBA approval, below).
 - **Mobile check:** booking flow, estimate and photo at 390 px (Chrome only).
@@ -56,6 +56,7 @@ Status 2026-12-14. PR #37 is feature-complete for client review and stays a draf
 7. Rollback: revert the merge commit on `main` (no force-push).
 
 ### Future improvements (not required for launch)
-- **Sharper aerial photos:** King County 2025 imagery (3 in per pixel) is far clearer, but it is EagleView imagery under a non-public license. Needs written permission from King County GIS (and EagleView) for commercial web display. Covers King and southwest Snohomish only.
+- **Wider NOAA coverage:** the NOAA 2025 Everett set covers roughly Mukilteo to south Marysville. Its Puget Sound set lies west of JBA's area. Other NOAA flights could be added the same way if they cover JBA cities.
+- **Sharper aerial photos in King County:** King County 2025 imagery (3 in per pixel) is far clearer, but it is EagleView imagery under a non-public license. Needs written permission from King County GIS (and EagleView) for commercial web display. Covers King and southwest Snohomish only.
 - Original or approved replacement before/after images (section 1).
 - Paid Web3Forms features (attachments, CAPTCHA, server-side send), Cloudflare Turnstile, customer confirmation email, calendar or CRM hookup, screen-reader pass.

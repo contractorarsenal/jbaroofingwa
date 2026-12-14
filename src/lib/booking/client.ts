@@ -4,6 +4,7 @@ import { DEFAULT_SELECTION, ROOF_LABEL, money, quote, roofPrice, hasRoof, hasGua
 import { dateBounds, pacificToday, validateContact, validateSchedule, type Contact, type Errors, type Schedule } from './validate.ts';
 import { addressInServiceArea } from './areas.ts';
 import { aerialView, estimateRoofSqft, type Ring } from './measure.ts';
+import { noaaView } from './noaa.ts';
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: Document | Element | HTMLElement = document) => root.querySelector(sel) as unknown as T;
 const $$ = <T extends Element = HTMLElement>(sel: string, root: Document | Element | HTMLElement = document) => Array.from(root.querySelectorAll(sel)) as unknown as T[];
@@ -72,17 +73,42 @@ function init(form: HTMLFormElement) {
   // Shown only once the photo has actually loaded; hidden again if it fails.
   satImg.addEventListener('load', () => (satMap.hidden = !satImg.getAttribute('src')));
   satImg.addEventListener('error', () => (satMap.hidden = true));
-  function showAerial(ring?: Ring) {
+  const credits = $$('[data-sat-photo-credit]', satMap);
+  /** Sharper NOAA photos already made on this visit, by outline. */
+  const sharp = new Map<string, { src: string; points: string } | null>();
+  let aerial = 0;
+
+  /** NOAA's 25 cm photo where it covers the house, else USGS. The outline is drawn on whichever is shown. */
+  async function showAerial(ring?: Ring) {
+    const mine = ++aerial;
     if (!ring) return hideAerial();
-    const view = aerialView(ring);
+    satMap.hidden = true;
+    const id = JSON.stringify(ring);
+    if (!sharp.has(id)) {
+      let made: { src: string; points: string } | null = null;
+      try {
+        const v = await noaaView(ring, AbortSignal.timeout(8000));
+        if (v) {
+          const canvas = document.createElement('canvas');
+          Object.assign(canvas, { width: v.width, height: v.height });
+          canvas.getContext('2d')!.putImageData(new ImageData(v.rgba, v.width, v.height), 0, 0);
+          made = { src: canvas.toDataURL('image/jpeg', 0.9), points: v.points.map(([x, y]) => `${((x * 600) / v.width).toFixed(1)},${((y * 400) / v.height).toFixed(1)}`).join(' ') };
+        }
+      } catch {
+        // Not covered, slow or blocked: the USGS photo is used.
+      }
+      sharp.set(id, made);
+    }
+    if (mine !== aerial) return; // a newer lookup took over
+    const view = sharp.get(id) ?? aerialView(ring);
+    credits.forEach((c, i) => (c.hidden = (i === 0) !== !!sharp.get(id)));
     satOutline.setAttribute('points', view.points);
-    // Same address, same URL: the browser reuses the photo it already has.
-    if (satImg.getAttribute('src') !== view.src) {
-      satMap.hidden = true;
-      satImg.src = view.src;
-    } else if (satImg.complete && satImg.naturalWidth) satMap.hidden = false;
+    // Same photo: the browser reuses what it already has.
+    if (satImg.getAttribute('src') !== view.src) satImg.src = view.src;
+    else if (satImg.complete && satImg.naturalWidth) satMap.hidden = false;
   }
   function hideAerial() {
+    aerial++;
     satMap.hidden = true;
   }
 
