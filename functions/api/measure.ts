@@ -7,7 +7,10 @@
 import { PRICING } from '../../src/lib/booking/config.ts';
 import { BUILDINGS_QUERY_URL, buildingQuery, matchBuilding, parseAddress, type Building } from '../../src/lib/booking/measure.ts';
 
-const TIMEOUT_MS = 6000;
+const TIMEOUT_MS = 5000;
+/** Answers kept in this server instance for 30 minutes, so repeat lookups skip the upstream call. */
+const CACHE_MS = 30 * 60 * 1000;
+const cache = new Map<string, { at: number; body: Record<string, unknown> }>();
 const RATE = { windowMs: 10 * 60 * 1000, max: 10 };
 // Per-isolate only: a speed bump, not a guarantee. Production needs a Cloudflare rate-limit rule.
 const hits = new Map<string, number[]>();
@@ -41,13 +44,20 @@ export const onRequestPost = async ({ request }: { request: Request }): Promise<
   const parsed = parseAddress(address);
   if (!parsed) return json(422, { ok: false, reason: 'input' });
 
+  const cacheKey = `${parsed.street}|${parsed.city}|${parsed.zip}`;
+  const kept = cache.get(cacheKey);
+  if (kept && now - kept.at < CACHE_MS) return json(200, kept.body);
+
   try {
     const res = await fetch(BUILDINGS_QUERY_URL, { method: 'POST', body: buildingQuery(parsed), signal: AbortSignal.timeout(TIMEOUT_MS) });
     const data = (await res.json()) as { features?: { attributes: Building }[]; error?: unknown; exceededTransferLimit?: boolean };
     // A truncated list could hide a second matching building, so it is not trusted.
     if (!res.ok || data.error || !data.features || data.exceededTransferLimit) return json(502, { ok: false, reason: 'unavailable' });
     const match = matchBuilding(parsed, data.features.map((f) => f.attributes));
-    return 'reason' in match ? json(200, { ok: false, reason: match.reason }) : json(200, { ok: true, ...match });
+    const body = 'reason' in match ? { ok: false, reason: match.reason } : { ok: true, ...match };
+    if (cache.size >= 500) cache.delete(cache.keys().next().value!);
+    cache.set(cacheKey, { at: now, body });
+    return json(200, body);
   } catch {
     return json(502, { ok: false, reason: 'unavailable' });
   }

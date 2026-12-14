@@ -58,9 +58,11 @@ function init(form: HTMLFormElement) {
   }
 
   const satStatus = $('[data-sat-status]', blocks.roof);
-  const UNAVAILABLE = "Satellite measurements aren't available for this property. Please enter your roof size manually.";
-  function tell(message: string, bad = false) {
-    satStatus.textContent = message;
+  const FAILED = ["We couldn't estimate this roof.", 'Enter your roof size manually to continue.'];
+  /** A bold first line and an optional plain second line. */
+  function tell(message: string | string[], bad = false) {
+    const [head = '', detail] = Array.isArray(message) ? message : [message];
+    satStatus.replaceChildren(...(head ? [el('strong', head)] : []), ...(detail ? [el('span', detail)] : []));
     satStatus.classList.toggle('bad', bad);
   }
 
@@ -69,12 +71,11 @@ function init(form: HTMLFormElement) {
     if (!outline || !state.roofType) return;
     const sqft = estimateRoofSqft(outline.footprint, state.roofType, state.pitch);
     state.roofSqft = sqft ?? outline.before;
-    if (sqft === null) return tell(UNAVAILABLE, true);
-    const slope = state.roofType === 'flat' ? '' : `, adjusted for the ${state.pitch} pitch selected`;
-    tell(`Estimated roof size: ${sqft.toLocaleString('en-US')} sq ft, from a building outline at ${outline.address} (${outline.footprint.toLocaleString('en-US')} sq ft seen from above${slope}). This is an estimate; change it if you know your size.`);
+    if (sqft === null) return tell(FAILED, true);
+    tell([`Estimated roof size: ${sqft.toLocaleString('en-US')} sq ft`, 'Based on available building data. You can adjust this below.']);
   }
 
-  function dropOutline(message = '') {
+  function dropOutline(message: string | string[] = '') {
     if (outline) state.roofSqft = outline.before;
     outline = null;
     tell(message, !!message);
@@ -84,32 +85,46 @@ function init(form: HTMLFormElement) {
 
   const satInput = $<HTMLInputElement>('[data-sat-address]', blocks.roof);
   const satButton = $<HTMLButtonElement>('[data-sat-go]', blocks.roof);
+  type Answer = { ok?: boolean; reason?: string; footprintSqft?: number; address?: string };
+  /** Answers for addresses already looked up on this visit, so a repeat costs no request. */
+  const answers = new Map<string, Answer>();
+  /** The visit address we copied in, so a changed lookup address can replace it. */
+  let copied = '';
 
   async function measure() {
     const address = satInput.value.trim();
     const mine = ++lookup;
-    if (!address) return dropOutline('Enter your street number, street name, city and ZIP code.');
-    satButton.disabled = true;
-    tell('Looking for your building…');
-    let data: { ok?: boolean; reason?: string; footprintSqft?: number; address?: string } = {};
-    try {
-      const res = await fetch('/api/measure', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ address }),
-        signal: AbortSignal.timeout(9000),
-      });
-      data = await res.json();
-    } catch {
-      // Offline, timed out or not JSON: same as no coverage.
-    }
-    if (mine !== lookup) return; // the address changed while we were looking
-    satButton.disabled = false;
-    if (data.reason === 'input') return dropOutline('Enter your street number, street name, city and ZIP code (no unit number), or type your roof size below.');
-    if (!data.ok || !data.footprintSqft) return dropOutline(UNAVAILABLE);
-    outline = { footprint: data.footprintSqft, address: data.address ?? '', before: outline?.before ?? state.roofSqft };
+    if (!address) return dropOutline(["We couldn't estimate this roof.", 'Enter your street number, street name, city and ZIP code.']);
+    // Keep the address for the visit, whether or not an estimate is found.
     const visit = field('address');
-    if (!visit.value.trim()) visit.value = address;
+    if (!visit.value.trim() || visit.value === copied) {
+      visit.value = copied = address;
+      $('[data-area-note]').hidden = addressInServiceArea(address);
+    }
+    const memo = address.toLowerCase().replace(/[\s,.]+/g, ' ');
+    let data: Answer = answers.get(memo) ?? {};
+    if (!answers.has(memo)) {
+      satButton.disabled = true;
+      tell('Looking for your building…');
+      try {
+        const res = await fetch('/api/measure', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ address }),
+          signal: AbortSignal.timeout(7000),
+        });
+        data = await res.json();
+        // Remember answers about the property, not passing errors.
+        if (data.ok || data.reason === 'not_found' || data.reason === 'multiple' || data.reason === 'not_residential') answers.set(memo, data);
+      } catch {
+        // Offline, timed out or not JSON: same as no coverage.
+      }
+      if (mine !== lookup) return; // the address changed while we were looking
+      satButton.disabled = false;
+    }
+    if (data.reason === 'input') return dropOutline(["We couldn't estimate this roof.", 'Add your street number, street name, city and ZIP code (no unit number), or enter your roof size manually.']);
+    if (!data.ok || !data.footprintSqft) return dropOutline(FAILED);
+    outline = { footprint: data.footprintSqft, address: data.address ?? '', before: outline?.before ?? state.roofSqft };
     key = crypto.randomUUID();
     applyOutline();
     render();

@@ -26,6 +26,7 @@ export interface ParsedAddress {
 export interface Building {
   PROP_ADDR?: string | null;
   PROP_CITY?: string | null;
+  PROP_ZIP?: string | null;
   OCC_CLS?: string | null;
   SQFEET?: number | null;
 }
@@ -33,13 +34,16 @@ export interface Building {
 export type MatchFailure = 'not_found' | 'multiple' | 'not_residential';
 
 const WORDS: Record<string, string> = {
-  ST: 'STREET', AVE: 'AVENUE', AV: 'AVENUE', RD: 'ROAD', DR: 'DRIVE', LN: 'LANE', CT: 'COURT', PL: 'PLACE',
-  BLVD: 'BOULEVARD', TER: 'TERRACE', CIR: 'CIRCLE', HWY: 'HIGHWAY', PKWY: 'PARKWAY', TRL: 'TRAIL', LP: 'LOOP',
+  ST: 'STREET', STR: 'STREET', AVE: 'AVENUE', AV: 'AVENUE', AVN: 'AVENUE', RD: 'ROAD', DR: 'DRIVE', LN: 'LANE',
+  CT: 'COURT', PL: 'PLACE', BLVD: 'BOULEVARD', TER: 'TERRACE', CIR: 'CIRCLE', HWY: 'HIGHWAY', PKWY: 'PARKWAY',
+  TRL: 'TRAIL', LP: 'LOOP', WY: 'WAY', SQ: 'SQUARE', PT: 'POINT', CV: 'COVE', XING: 'CROSSING',
   MT: 'MOUNT', N: 'NORTH', S: 'SOUTH', E: 'EAST', W: 'WEST',
   NE: 'NORTHEAST', NW: 'NORTHWEST', SE: 'SOUTHEAST', SW: 'SOUTHWEST',
 };
+const TYPES = new Set(['STREET', 'AVENUE', 'ROAD', 'DRIVE', 'LANE', 'COURT', 'PLACE', 'BOULEVARD', 'TERRACE', 'CIRCLE', 'HIGHWAY', 'PARKWAY', 'TRAIL', 'LOOP', 'WAY', 'SQUARE', 'COVE', 'CROSSING']);
+const DIRS = new Set(['NORTH', 'SOUTH', 'EAST', 'WEST', 'NORTHEAST', 'NORTHWEST', 'SOUTHEAST', 'SOUTHWEST']);
 
-/** Applied to both the typed text and the dataset, so abbreviations compare equal. */
+/** Applied to both the typed text and the dataset, so abbreviations, case and punctuation compare equal. */
 export const normalize = (text: string) =>
   text.toUpperCase().replace(/[.,]/g, ' ').replace(/[^A-Z0-9' -]/g, ' ').split(/\s+/).filter(Boolean).map((w) => WORDS[w] ?? w).join(' ');
 
@@ -60,29 +64,63 @@ export function parseAddress(input: string): ParsedAddress | null {
   return { house, street, city, zip };
 }
 
-/** Only the house number and ZIP (or city) are sent to the building service. */
+/**
+ * One request. Only the house number and ZIP and/or city are sent. Searching the
+ * typed city as well catches buildings filed under a neighbouring ZIP.
+ */
 export function buildingQuery(a: ParsedAddress): URLSearchParams {
-  const place = a.zip ? `PROP_ZIP='${a.zip}'` : `PROP_CITY='${a.city.replace(/'/g, "''")}'`;
+  const places = [a.zip && `PROP_ZIP='${a.zip}'`, a.city && /^[A-Z][A-Z' -]+$/.test(a.city) && `PROP_CITY='${a.city.replace(/'/g, "''")}'`].filter(Boolean);
   return new URLSearchParams({
-    where: `${place} AND PROP_ADDR LIKE '${a.house} %'`,
-    outFields: 'PROP_ADDR,PROP_CITY,OCC_CLS,SQFEET',
+    where: `(${places.join(' OR ')}) AND PROP_ADDR LIKE '${a.house} %'`,
+    outFields: 'PROP_ADDR,PROP_CITY,PROP_ZIP,OCC_CLS,SQFEET',
     returnGeometry: 'false',
     f: 'json',
   });
 }
 
+/** Street words split into name, type (Avenue) and direction (Northeast). */
+function parts(street: string) {
+  const w = street.split(' ');
+  return { name: w.filter((x) => !TYPES.has(x) && !DIRS.has(x)).join(' '), types: w.filter((x) => TYPES.has(x)).join(' '), dirs: w.filter((x) => DIRS.has(x)).sort().join(' ') };
+}
+
+/**
+ * Exact match first. Failing that, the customer may have left out the street type
+ * or direction ("1808 McDougall" for "1808 McDougall Avenue"); whatever they did
+ * type must still agree, so "81st St" never matches "81st Avenue".
+ */
+function sameAddress(typed: string, data: string, exact: boolean) {
+  if (typed === data) return true;
+  if (exact) return false;
+  const t = parts(typed), d = parts(data);
+  return t.name.includes(' ') && t.name === d.name && (!t.types || t.types === d.types) && (!t.dirs || t.dirs === d.dirs);
+}
+
+function find(a: ParsedAddress, pool: Building[]) {
+  // Without commas the typed street ends with the city ("1808 McDougall Ave Everett").
+  const forms = (b: Building) => [normalize(b.PROP_ADDR ?? ''), `${normalize(b.PROP_ADDR ?? '')} ${normalize(b.PROP_CITY ?? '')}`];
+  for (const exact of [true, false]) {
+    const hit = pool.filter((b) => forms(b).some((f) => sameAddress(a.street, f, exact)));
+    if (hit.length) return hit;
+  }
+  return [];
+}
+
 export function matchBuilding(a: ParsedAddress, buildings: Building[]): { footprintSqft: number; address: string } | { reason: MatchFailure } {
-  const found = buildings.filter((b) => {
-    const addr = normalize(b.PROP_ADDR ?? '');
-    return addr === a.street || (!!a.zip && a.street === `${addr} ${normalize(b.PROP_CITY ?? '')}`);
-  });
+  // Records in the typed ZIP win; the typed city is the fallback.
+  const inZip = buildings.filter((b) => a.zip && b.PROP_ZIP === a.zip);
+  const inCity = buildings.filter((b) => a.city && normalize(b.PROP_CITY ?? '') === a.city);
+  const found = find(a, inZip).length ? find(a, inZip) : find(a, inCity);
   if (!found.length) return { reason: 'not_found' };
-  // A ZIP search has one address per street; a city search could span two ZIPs. Either way, never pick.
-  if (found.length > 1) return { reason: 'multiple' };
-  const [b] = found;
-  if (b.OCC_CLS !== 'Residential') return { reason: 'not_residential' };
-  if (!b.SQFEET || b.SQFEET <= 0) return { reason: 'not_found' };
-  return { footprintSqft: Math.round(b.SQFEET), address: `${b.PROP_ADDR}, ${b.PROP_CITY}` };
+  // Two different street addresses fit what was typed: never pick one.
+  if (new Set(found.map((b) => normalize(b.PROP_ADDR ?? ''))).size > 1) return { reason: 'multiple' };
+  const homes = found.filter((b) => b.OCC_CLS === 'Residential' && (b.SQFEET ?? 0) > 0).sort((x, y) => y.SQFEET! - x.SQFEET!);
+  if (!homes.length) return { reason: found.some((b) => b.OCC_CLS !== 'Residential') ? 'not_residential' : 'not_found' };
+  // Several outlines at one address (house plus garage or shed): use the largest only when it is
+  // at least twice the next, so it is clearly the house. Otherwise ask for manual entry.
+  if (homes.length > 1 && homes[0].SQFEET! < 2 * homes[1].SQFEET!) return { reason: 'multiple' };
+  const [b] = homes;
+  return { footprintSqft: Math.round(b.SQFEET!), address: `${b.PROP_ADDR}, ${b.PROP_CITY}` };
 }
 
 /** Rise per 12 of run at the middle of each pitch choice shown on the page. */
