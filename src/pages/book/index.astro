@@ -273,9 +273,14 @@ const estimateNote = "Your price is a rough estimate based on the details you en
                 <figcaption data-compare-caption></figcaption>
               </figure>
               <div class="satellite">
-                <strong>Measure your roof from satellite</strong>
-                <p>Type your address. We measure your roof size, pitch and moss risk and fill them in below. You can still change anything.</p>
-                <p class="sat-off">Satellite measuring isn't available right now. Enter your roof size below.</p>
+                <strong>Estimate your roof size from satellite</strong>
+                <p>Type your address. If we find your building, we estimate your roof size from its outline and fill it in below. You can still change anything.</p>
+                <div class="sat-row">
+                  <input type="text" data-sat-address autocomplete="street-address" aria-label="Street address and ZIP code" placeholder="Street address, city, ZIP" maxlength="160" />
+                  <button type="button" class="btn btn-gold" data-sat-go>Estimate</button>
+                </div>
+                <p class="sat-status" data-sat-status role="status"></p>
+                <p class="sat-credit">Building outlines: <a href="https://www.arcgis.com/home/item.html?id=0ec8512ad21e4bb987d7e848d14e7e24" target="_blank" rel="noopener">USA Structures, FEMA / Oak Ridge National Laboratory</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>).</p>
               </div>
               <fieldset data-show="pitched">
                 <legend data-pitch-legend></legend>

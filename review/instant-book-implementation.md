@@ -121,7 +121,9 @@ Each needs JBA's decision, an account owner and a privacy review.
 
 ## Satellite measurement
 
-Not connected. The page shows the reference's own "isn't available" message and takes manual square footage, labelled "entered by you". No result is ever labelled satellite-verified.
+`POST /api/measure` looks up the typed street address in USA Structures (FEMA / Oak Ridge National Laboratory, CC BY 4.0): free public service, no key or billing. Only the house number and ZIP or city are sent to it. The page fills roof size from the building outline, adjusted for the selected pitch, and the price updates. Manual entry always overrides.
+
+Limits: the outline is the area seen from above, not a survey of the roof surface. An estimate is made only when exactly one residential building carries that street address; units, several buildings, non-residential buildings, sizes outside 500 to 6,000 sq ft, and service errors fall back to manual entry. Pitch, material and moss are never detected. The service has no uptime guarantee. The rate limit is per server instance only. Real-address accuracy has not been measured.
 
 Google options, from Google's published pages read on 2026-12-10 (list prices, USD):
 

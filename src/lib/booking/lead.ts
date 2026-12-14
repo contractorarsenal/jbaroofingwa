@@ -29,6 +29,7 @@ export interface LeadInput {
   serviceAreaReview: boolean;
   /** True on staging previews, so test emails are obvious in the inbox. */
   preview: boolean;
+  sizeFromOutline?: boolean;
 }
 
 export function buildLead(i: LeadInput): Record<string, string> {
@@ -73,6 +74,7 @@ export function buildLead(i: LeadInput): Record<string, string> {
     'Add-ons': addOns.join('; ') || 'None',
     'Roof details': roof.join('\n') || 'Not requested',
     'Gutter details': gutter.join('\n') || 'Not requested',
+    ...(hasRoof(s) ? { 'Roof size source': i.sizeFromOutline ? 'Estimated from a satellite-derived building outline, not measured. Confirm before quoting.' : 'Customer entry or form default' } : {}),
     'Itemized price': lines,
     'Estimated total': manual ? 'To be quoted by JBA' : money(q.total),
     'Preferred date': sc.date,

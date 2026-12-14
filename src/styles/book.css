@@ -83,7 +83,7 @@ fieldset{border:0;padding:0;margin:1.5rem 0 0;min-width:0}
 .moss-note{display:flex;gap:.8rem;background:var(--tint);border-left:4px solid var(--gold);border-radius:8px;padding:1rem;margin-bottom:1.5rem;font-size:.92rem}
 .moss-note p{margin:0}
 .call-box,.satellite{background:var(--tint);border:1px solid var(--gold);border-radius:12px;padding:1.1rem;margin-top:1.5rem}
-.satellite{margin-block:1rem}.satellite p{font-size:.9rem;color:var(--muted);margin:.4rem 0 0}.satellite p.sat-off{color:#e5534b;margin-top:.8rem}
+.satellite{margin-block:1rem}.satellite p{font-size:.9rem;color:var(--muted);margin:.4rem 0 0}.sat-row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem}.sat-row input{flex:1 1 14rem;width:auto!important;min-width:0}.sat-row .btn{flex:0 0 auto}.satellite p.sat-status{color:var(--text);font-weight:700;margin-top:.7rem}.satellite p.sat-status:empty{display:none}.satellite p.sat-status.bad{color:#ffd978}.satellite p.sat-credit{font-size:.75rem;margin-top:.6rem}.sat-credit a{color:inherit}
 .upsell{border:2px dashed var(--green);background:#1c2a17;border-radius:12px;padding:1.1rem;margin-top:1.25rem}
 .upsell p{margin:0 0 .8rem}.upsell em{color:#9ccc65;font-style:normal;font-weight:700}
 .yesno{display:flex;gap:.7rem;flex-wrap:wrap}

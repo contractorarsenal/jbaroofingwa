@@ -3,6 +3,7 @@ import { PRICING } from './config.ts';
 import { DEFAULT_SELECTION, ROOF_LABEL, money, quote, roofPrice, hasRoof, hasGuards, type Quote, type Selection } from './pricing.ts';
 import { dateBounds, pacificToday, validateContact, validateSchedule, type Contact, type Errors, type Schedule } from './validate.ts';
 import { addressInServiceArea } from './areas.ts';
+import { estimateRoofSqft } from './measure.ts';
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: Document | Element | HTMLElement = document) => root.querySelector(sel) as unknown as T;
 const $$ = <T extends Element = HTMLElement>(sel: string, root: Document | Element | HTMLElement = document) => Array.from(root.querySelectorAll(sel)) as unknown as T[];
@@ -19,6 +20,9 @@ function init(form: HTMLFormElement) {
   let programChoice: 'annual' | 'springFall' = 'annual';
   let busy = false;
   let key = crypto.randomUUID();
+  /** Set while the roof size comes from a building outline. `before` is what it replaced. */
+  let outline: { footprint: number; address: string; before: number } | null = null;
+  let lookup = 0;
 
   const flow = $('.flow');
   const parking = $('[data-parking]');
@@ -52,6 +56,77 @@ function init(form: HTMLFormElement) {
     const host = p === 'gutter' ? blocks.gutter : hasGuards(state) ? blocks.guards : null;
     move(blocks.length, host ? $<HTMLElement>('[data-slot="length"]', host) : null);
   }
+
+  const satStatus = $('[data-sat-status]', blocks.roof);
+  const UNAVAILABLE = "Satellite measurements aren't available for this property. Please enter your roof size manually.";
+  function tell(message: string, bad = false) {
+    satStatus.textContent = message;
+    satStatus.classList.toggle('bad', bad);
+  }
+
+  /** Re-applies the outline estimate for the roof type and pitch now selected. */
+  function applyOutline() {
+    if (!outline || !state.roofType) return;
+    const sqft = estimateRoofSqft(outline.footprint, state.roofType, state.pitch);
+    state.roofSqft = sqft ?? outline.before;
+    if (sqft === null) return tell(UNAVAILABLE, true);
+    const slope = state.roofType === 'flat' ? '' : `, adjusted for the ${state.pitch} pitch selected`;
+    tell(`Estimated roof size: ${sqft.toLocaleString('en-US')} sq ft, from a building outline at ${outline.address} (${outline.footprint.toLocaleString('en-US')} sq ft seen from above${slope}). This is an estimate; change it if you know your size.`);
+  }
+
+  function dropOutline(message = '') {
+    if (outline) state.roofSqft = outline.before;
+    outline = null;
+    tell(message, !!message);
+    key = crypto.randomUUID();
+    render();
+  }
+
+  const satInput = $<HTMLInputElement>('[data-sat-address]', blocks.roof);
+  const satButton = $<HTMLButtonElement>('[data-sat-go]', blocks.roof);
+
+  async function measure() {
+    const address = satInput.value.trim();
+    const mine = ++lookup;
+    if (!address) return dropOutline('Enter your street number, street name, city and ZIP code.');
+    satButton.disabled = true;
+    tell('Looking for your building…');
+    let data: { ok?: boolean; reason?: string; footprintSqft?: number; address?: string } = {};
+    try {
+      const res = await fetch('/api/measure', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address }),
+        signal: AbortSignal.timeout(9000),
+      });
+      data = await res.json();
+    } catch {
+      // Offline, timed out or not JSON: same as no coverage.
+    }
+    if (mine !== lookup) return; // the address changed while we were looking
+    satButton.disabled = false;
+    if (data.reason === 'input') return dropOutline('Enter your street number, street name, city and ZIP code (no unit number), or type your roof size below.');
+    if (!data.ok || !data.footprintSqft) return dropOutline(UNAVAILABLE);
+    outline = { footprint: data.footprintSqft, address: data.address ?? '', before: outline?.before ?? state.roofSqft };
+    const visit = field('address');
+    if (!visit.value.trim()) visit.value = address;
+    key = crypto.randomUUID();
+    applyOutline();
+    render();
+  }
+
+  satButton.addEventListener('click', measure);
+  satInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); // Enter here must not submit the booking form.
+    if (!satButton.disabled) measure();
+  });
+  satInput.addEventListener('input', () => {
+    // A different address invalidates the earlier result and any lookup in flight.
+    lookup++;
+    satButton.disabled = false;
+    dropOutline();
+  });
 
   function renderPrice(q: Quote) {
     const total = q.manual ? 'Call us' : money(q.total);
@@ -232,6 +307,7 @@ function init(form: HTMLFormElement) {
         state.program = 'once';
         state.frequency = 'once';
       } else (state as unknown as Record<string, string>)[name] = t.value;
+      if (name === 'roofType' || name === 'pitch') applyOutline();
       if (state.stories !== 3) quoteRequest = false;
       key = crypto.randomUUID();
       render();
@@ -246,6 +322,11 @@ function init(form: HTMLFormElement) {
     const n = Math.round(Number(t.value));
     if (!commit && (n < min || n > max)) return; // still typing
     state[name] = Math.min(max, Math.max(min, n || PRICING.limits[name].default));
+    if (name === 'roofSqft' && outline) {
+      // The customer's own figure always wins over the estimate.
+      outline = null;
+      tell('Using the size you entered.');
+    }
     if (commit) $(`[data-range-note="${name}"]`).hidden = t.type !== 'number' || n === state[name];
     key = crypto.randomUUID();
     if (commit) t.value = String(state[name]);
@@ -326,7 +407,7 @@ function init(form: HTMLFormElement) {
       const prep = await fetch('/api/book', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ selection: state, contact: contact(), schedule: schedule(), clientTotal: q.manual ? null : q.total, idempotencyKey: key, company_website: field('company_website').value }),
+        body: JSON.stringify({ selection: state, contact: contact(), schedule: schedule(), clientTotal: q.manual ? null : q.total, idempotencyKey: key, sizeFromOutline: !!outline && estimateRoofSqft(outline.footprint, state.roofType!, state.pitch) === state.roofSqft, company_website: field('company_website').value }),
         signal: AbortSignal.timeout(20000),
       });
       const ready = (await prep.json().catch(() => null)) as { ok?: boolean; error?: string; reference?: string; kind?: string; fields?: Record<string, string> } | null;

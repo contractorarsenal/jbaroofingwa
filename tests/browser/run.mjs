@@ -51,7 +51,7 @@ async roofOnly() {
   for (const [t, p] of [['flat', '$535'], ['asphalt', '$580'], ['tile', '$665']]) { await pick('roofType', t); ok((await total()) === p, `${t} ${await total()}`); ok(await b.js(`document.querySelector('[data-before]').getAttribute('src').includes('${t}')`), 'slider image ' + t); }
   await b.set('.compare-frame input', 80, 'input'); ok((await b.js(`document.querySelector('[data-compare]').style.getPropertyValue('--pos')`)) === '80%', 'slider moves');
   await b.js(`document.querySelector('.compare-frame input').focus()`); await b.key('ArrowLeft', 'ArrowLeft', 37); ok((await b.js(`document.querySelector('.compare-frame input').value`)) === '79', 'slider keyboard');
-  ok(await b.js(`getComputedStyle(document.querySelector('.sat-off')).display!=='none'`), 'satellite fallback shown');
+  ok(await b.js(`!!document.querySelector('[data-sat-go]') && document.querySelector('[data-sat-status]').textContent === ''`), 'satellite control ready');
   await pick('pitch', 'steep'); ok((await total()) !== '$665', 'pitch changes price'); await pick('pitch', 'walkable');
   await pick('moss3', 'heavy'); ok((await total()) === '$1,000', 'heavy tile ' + await total()); await pick('moss3', 'moderate');
   await pick('s-roof', '1'); ok((await total()) === '$580', '1 story tile ' + await total()); await pick('s-roof', '2');

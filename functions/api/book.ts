@@ -41,7 +41,7 @@ export const onRequestPost = async ({ request }: { request: Request }): Promise<
   if (recent.length >= RATE.max) return json(429, { ok: false, error: 'Too many requests. Please wait a few minutes or call (206) 474-5996.' });
   hits.set(ip, [...recent, now]);
 
-  let body: { selection?: unknown; contact?: Contact; schedule?: Schedule; clientTotal?: number | null; idempotencyKey?: string; company_website?: string };
+  let body: { selection?: unknown; contact?: Contact; schedule?: Schedule; clientTotal?: number | null; idempotencyKey?: string; company_website?: string; sizeFromOutline?: unknown };
   try {
     body = JSON.parse(await request.text());
     if (!body || typeof body !== 'object') throw new Error('shape');
@@ -72,7 +72,7 @@ export const onRequestPost = async ({ request }: { request: Request }): Promise<
 
   const reference = await referenceFor(key);
   const serviceAreaReview = !addressInServiceArea(schedule.address);
-  const lead = buildLead({ reference, kind, selection, quote, contact, schedule, serviceAreaReview, preview });
+  const lead = buildLead({ reference, kind, selection, quote, contact, schedule, serviceAreaReview, preview, sizeFromOutline: body.sizeFromOutline === true });
 
   return json(200, {
     ok: true,

@@ -48,5 +48,5 @@ Whether the sample images are real JBA jobs, stock or illustrations is unknown. 
 - Paid Web3Forms plan: photo attachments, domain restriction, CAPTCHA, server-side send (closes the "fields pass through the browser" gap).
 - Cloudflare Turnstile; analytics decision for `/book/` (none today).
 - Confirmation email to the customer; CRM or calendar hookup; crew calendar so slots can be limited.
-- Satellite roof measuring (not connected).
+- Satellite-derived roof-size estimate: connected on staging (free USA Structures building outlines, CC BY 4.0), not yet tested by hand. Jhony says the precision of their prototype is enough for the business; that is their standard, not proof of accuracy.
 - Accessibility pass with a screen reader; real-phone testing beyond Safari.
