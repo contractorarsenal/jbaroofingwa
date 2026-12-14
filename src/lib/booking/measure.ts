@@ -30,6 +30,8 @@ export interface Building {
   OCC_CLS?: string | null;
   SQFEET?: number | null;
 }
+/** Outline corners in Web Mercator metres (EPSG:3857), the same projection as the aerial image. */
+export type Ring = [number, number][];
 
 export type MatchFailure = 'not_found' | 'multiple' | 'not_residential';
 
@@ -73,7 +75,9 @@ export function buildingQuery(a: ParsedAddress): URLSearchParams {
   return new URLSearchParams({
     where: `(${places.join(' OR ')}) AND PROP_ADDR LIKE '${a.house} %'`,
     outFields: 'PROP_ADDR,PROP_CITY,PROP_ZIP,OCC_CLS,SQFEET',
-    returnGeometry: 'false',
+    returnGeometry: 'true',
+    outSR: '3857',
+    geometryPrecision: '1',
     f: 'json',
   });
 }
@@ -96,7 +100,7 @@ function sameAddress(typed: string, data: string, exact: boolean) {
   return t.name.includes(' ') && t.name === d.name && (!t.types || t.types === d.types) && (!t.dirs || t.dirs === d.dirs);
 }
 
-function find(a: ParsedAddress, pool: Building[]) {
+function find<B extends Building>(a: ParsedAddress, pool: B[]): B[] {
   // Without commas the typed street ends with the city ("1808 McDougall Ave Everett").
   const forms = (b: Building) => [normalize(b.PROP_ADDR ?? ''), `${normalize(b.PROP_ADDR ?? '')} ${normalize(b.PROP_CITY ?? '')}`];
   for (const exact of [true, false]) {
@@ -106,7 +110,7 @@ function find(a: ParsedAddress, pool: Building[]) {
   return [];
 }
 
-export function matchBuilding(a: ParsedAddress, buildings: Building[]): { footprintSqft: number; address: string } | { reason: MatchFailure } {
+export function matchBuilding<B extends Building>(a: ParsedAddress, buildings: B[]): { footprintSqft: number; address: string; building: B } | { reason: MatchFailure } {
   // Records in the typed ZIP win; the typed city is the fallback.
   const inZip = buildings.filter((b) => a.zip && b.PROP_ZIP === a.zip);
   const inCity = buildings.filter((b) => a.city && normalize(b.PROP_CITY ?? '') === a.city);
@@ -120,7 +124,7 @@ export function matchBuilding(a: ParsedAddress, buildings: Building[]): { footpr
   // at least twice the next, so it is clearly the house. Otherwise ask for manual entry.
   if (homes.length > 1 && homes[0].SQFEET! < 2 * homes[1].SQFEET!) return { reason: 'multiple' };
   const [b] = homes;
-  return { footprintSqft: Math.round(b.SQFEET!), address: `${b.PROP_ADDR}, ${b.PROP_CITY}` };
+  return { footprintSqft: Math.round(b.SQFEET!), address: `${b.PROP_ADDR}, ${b.PROP_CITY}`, building: b };
 }
 
 /** Rise per 12 of run at the middle of each pitch choice shown on the page. */
@@ -135,4 +139,29 @@ export function estimateRoofSqft(footprintSqft: number, roofType: RoofType, pitc
   const { min, max, step } = PRICING.limits.roofSqft;
   const sqft = Math.round((footprintSqft * slope) / step) * step;
   return sqft >= min && sqft <= max ? sqft : null;
+}
+
+export const AERIAL_EXPORT_URL = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage';
+export const AERIAL_SIZE = { width: 600, height: 400 };
+
+/**
+ * Overhead image request centred on the building (public-domain USGS orthoimagery,
+ * no key) and the outline as SVG points in that image. Both use Web Mercator, so
+ * the outline lands where the building is in the image.
+ */
+export function aerialView(ring: Ring): { src: string; points: string } {
+  const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const { width, height } = AERIAL_SIZE;
+  // About 3.5 times the building, and at least ~100 m across at this latitude: the imagery is
+  // often 1 m per pixel, so a tighter view only shows bigger blocks.
+  const w = Math.max(150, (Math.max(...xs) - Math.min(...xs)) * 3.5, (Math.max(...ys) - Math.min(...ys)) * 3.5 * (width / height));
+  const h = (w * height) / width;
+  const [x0, y0, x1, y1] = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+  const src = `${AERIAL_EXPORT_URL}?${new URLSearchParams({
+    bbox: [x0, y0, x1, y1].map((n) => n.toFixed(1)).join(','), bboxSR: '3857', imageSR: '3857',
+    size: `${width},${height}`, format: 'jpg', f: 'image',
+  })}`;
+  const points = ring.map(([x, y]) => `${(((x - x0) / w) * width).toFixed(1)},${(((y1 - y) / h) * height).toFixed(1)}`).join(' ');
+  return { src, points };
 }

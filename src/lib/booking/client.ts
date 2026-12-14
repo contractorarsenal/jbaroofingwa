@@ -3,7 +3,7 @@ import { PRICING } from './config.ts';
 import { DEFAULT_SELECTION, ROOF_LABEL, money, quote, roofPrice, hasRoof, hasGuards, type Quote, type Selection } from './pricing.ts';
 import { dateBounds, pacificToday, validateContact, validateSchedule, type Contact, type Errors, type Schedule } from './validate.ts';
 import { addressInServiceArea } from './areas.ts';
-import { estimateRoofSqft } from './measure.ts';
+import { aerialView, estimateRoofSqft, type Ring } from './measure.ts';
 
 const $ = <T extends Element = HTMLElement>(sel: string, root: Document | Element | HTMLElement = document) => root.querySelector(sel) as unknown as T;
 const $$ = <T extends Element = HTMLElement>(sel: string, root: Document | Element | HTMLElement = document) => Array.from(root.querySelectorAll(sel)) as unknown as T[];
@@ -66,18 +66,42 @@ function init(form: HTMLFormElement) {
     satStatus.classList.toggle('bad', bad);
   }
 
+  const satMap = $('[data-sat-map]', blocks.roof);
+  const satImg = $<HTMLImageElement>('[data-sat-img]', satMap);
+  const satOutline = $('[data-sat-outline]', satMap);
+  // Shown only once the photo has actually loaded; hidden again if it fails.
+  satImg.addEventListener('load', () => (satMap.hidden = !satImg.getAttribute('src')));
+  satImg.addEventListener('error', () => (satMap.hidden = true));
+  function showAerial(ring?: Ring) {
+    if (!ring) return hideAerial();
+    const view = aerialView(ring);
+    satOutline.setAttribute('points', view.points);
+    // Same address, same URL: the browser reuses the photo it already has.
+    if (satImg.getAttribute('src') !== view.src) {
+      satMap.hidden = true;
+      satImg.src = view.src;
+    } else if (satImg.complete && satImg.naturalWidth) satMap.hidden = false;
+  }
+  function hideAerial() {
+    satMap.hidden = true;
+  }
+
   /** Re-applies the outline estimate for the roof type and pitch now selected. */
   function applyOutline() {
     if (!outline || !state.roofType) return;
     const sqft = estimateRoofSqft(outline.footprint, state.roofType, state.pitch);
     state.roofSqft = sqft ?? outline.before;
-    if (sqft === null) return tell(FAILED, true);
+    if (sqft === null) {
+      hideAerial();
+      return tell(FAILED, true);
+    }
     tell([`Estimated roof size: ${sqft.toLocaleString('en-US')} sq ft`, 'Based on available building data. You can adjust this below.']);
   }
 
   function dropOutline(message: string | string[] = '') {
     if (outline) state.roofSqft = outline.before;
     outline = null;
+    hideAerial();
     tell(message, !!message);
     key = crypto.randomUUID();
     render();
@@ -85,7 +109,7 @@ function init(form: HTMLFormElement) {
 
   const satInput = $<HTMLInputElement>('[data-sat-address]', blocks.roof);
   const satButton = $<HTMLButtonElement>('[data-sat-go]', blocks.roof);
-  type Answer = { ok?: boolean; reason?: string; footprintSqft?: number; address?: string };
+  type Answer = { ok?: boolean; reason?: string; footprintSqft?: number; address?: string; ring?: Ring };
   /** Answers for addresses already looked up on this visit, so a repeat costs no request. */
   const answers = new Map<string, Answer>();
   /** The visit address we copied in, so a changed lookup address can replace it. */
@@ -126,6 +150,7 @@ function init(form: HTMLFormElement) {
     if (!data.ok || !data.footprintSqft) return dropOutline(FAILED);
     outline = { footprint: data.footprintSqft, address: data.address ?? '', before: outline?.before ?? state.roofSqft };
     key = crypto.randomUUID();
+    showAerial(data.ring);
     applyOutline();
     render();
   }

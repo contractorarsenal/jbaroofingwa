@@ -5,7 +5,7 @@
  * or logged, and only its house number and ZIP (or city) leave this function.
  */
 import { PRICING } from '../../src/lib/booking/config.ts';
-import { BUILDINGS_QUERY_URL, buildingQuery, matchBuilding, parseAddress, type Building } from '../../src/lib/booking/measure.ts';
+import { BUILDINGS_QUERY_URL, buildingQuery, matchBuilding, parseAddress, type Building, type Ring } from '../../src/lib/booking/measure.ts';
 
 const TIMEOUT_MS = 5000;
 /** Answers kept in this server instance for 30 minutes, so repeat lookups skip the upstream call. */
@@ -50,11 +50,18 @@ export const onRequestPost = async ({ request }: { request: Request }): Promise<
 
   try {
     const res = await fetch(BUILDINGS_QUERY_URL, { method: 'POST', body: buildingQuery(parsed), signal: AbortSignal.timeout(TIMEOUT_MS) });
-    const data = (await res.json()) as { features?: { attributes: Building }[]; error?: unknown; exceededTransferLimit?: boolean };
+    const data = (await res.json()) as { features?: { attributes: Building; geometry?: { rings?: Ring[] } }[]; error?: unknown; exceededTransferLimit?: boolean };
     // A truncated list could hide a second matching building, so it is not trusted.
     if (!res.ok || data.error || !data.features || data.exceededTransferLimit) return json(502, { ok: false, reason: 'unavailable' });
-    const match = matchBuilding(parsed, data.features.map((f) => f.attributes));
-    const body = 'reason' in match ? { ok: false, reason: match.reason } : { ok: true, ...match };
+    const match = matchBuilding(parsed, data.features.map((f) => ({ ...f.attributes, rings: f.geometry?.rings })));
+    let body: Record<string, unknown>;
+    if ('reason' in match) body = { ok: false, reason: match.reason };
+    else {
+      // The outline goes back only for a simple single-part shape; otherwise no image outline is drawn.
+      const rings = match.building.rings;
+      const ring = rings?.length === 1 && rings[0].length >= 4 && rings[0].length <= 300 ? rings[0] : undefined;
+      body = { ok: true, footprintSqft: match.footprintSqft, address: match.address, ...(ring ? { ring } : {}) };
+    }
     if (cache.size >= 500) cache.delete(cache.keys().next().value!);
     cache.set(cacheKey, { at: now, body });
     return json(200, body);
