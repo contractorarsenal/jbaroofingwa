@@ -109,6 +109,32 @@ global:
     image: "/images/projects/project-01-shingle-roof-replacement/after-aerial.jpg"
     imageAlt: "Completed shingle roof viewed from above"
 
+  # Homepage section headings (RDHQ Website Manager); same wording as written in the components before.
+  homeSections:
+    decision:
+      eyebrow: "Not Sure Where To Start?"
+      heading: "What Does Your Roof"
+      highlight: "Actually Need?"
+    why:
+      eyebrow: "Why JBA"
+      heading: "Why Homeowners Choose"
+      lede: "Straightforward reasons homeowners work with us, nothing exaggerated."
+    roofTip:
+      eyebrow: "Roofing Advice From JBA"
+      heading: "Don't Wait For The First Big Rain."
+    process:
+      eyebrow: "Our Process"
+      heading: "From First Call To Finished Roof"
+    financing:
+      heading: "Financing"
+      highlight: "Available."
+    serviceArea:
+      eyebrow: "Service Territory"
+      heading: "Proudly Serving"
+      highlight: "Northwest Washington."
+    faq:
+      heading: "Straight Answers About Your Roof"
+
   # Embeds added through the RDHQ Website Manager after approval (empty: nothing shown).
   embeds:
     home-after-services: ""

@@ -51,13 +51,13 @@ const webSiteSchema = buildWebSiteSchema(settings, siteUrl);
   <GafCredential />
   <ProtectYourRoof />
   <FeaturedRoofTip />
-  <Process />
+  <Process heading={settings.homeSections?.process?.heading || undefined} eyebrow={settings.homeSections?.process?.eyebrow || undefined} />
   <Financing />
   <EmbedSlot id="home-after-financing" tone="off-white" />
   <BeforeAfterShowcase />
   <ServiceAreaBand />
   <Proof />
   <EmbedSlot id="home-before-faq" />
-  <FaqList faqs={homeFaqs} heading="Straight Answers About Your Roof" />
+  <FaqList faqs={homeFaqs} heading={settings.homeSections?.faq?.heading || 'Straight Answers About Your Roof'} />
   <FinalCTA />
 </BaseLayout>

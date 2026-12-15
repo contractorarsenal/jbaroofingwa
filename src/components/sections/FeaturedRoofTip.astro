@@ -6,10 +6,12 @@
  * than a template.
  */
 import { getEntry } from 'astro:content';
+import { getGlobalSettings } from '@lib/content';
 import RoofTipVideo from '@components/media/RoofTipVideo.astro';
 import Button from '@components/ui/Button.astro';
 
 const video = await getEntry('videos', 'beat-the-rain');
+const hs = (await getGlobalSettings()).homeSections ?? {};
 ---
 
 {video?.data.published && (
@@ -26,8 +28,8 @@ const video = await getEntry('videos', 'beat-the-rain');
         />
       </div>
       <div>
-        <p class="eyebrow eyebrow--inverse" data-reveal="up">Roofing Advice From JBA</p>
-        <h2 class="h2" data-reveal="up">Don't Wait For The First Big Rain.</h2>
+        <p class="eyebrow eyebrow--inverse" data-reveal="up">{hs.roofTip?.eyebrow || 'Roofing Advice From JBA'}</p>
+        <h2 class="h2" data-reveal="up">{hs.roofTip?.heading || "Don't Wait For The First Big Rain."}</h2>
         <p class="text-muted featured-tip__body" data-reveal="up">{video.data.shortDescription}</p>
         <div class="featured-tip__actions" data-reveal="up">
           {video.data.ctaLabel && video.data.ctaHref && (

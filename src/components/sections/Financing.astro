@@ -4,6 +4,7 @@ import Button from '@components/ui/Button.astro';
 import MediaSlot from '@components/ui/MediaSlot.astro';
 
 const settings = await getGlobalSettings();
+const hs = settings.homeSections ?? {};
 ---
 
 {settings.financingVerified && (
@@ -11,7 +12,7 @@ const settings = await getGlobalSettings();
     <div class="container financing__layout">
       <div>
         <p class="eyebrow" data-reveal="up">Financing</p>
-        <h2 class="h2 financing__heading" data-reveal="up">Financing <span class="accent-text">Available.</span></h2>
+        <h2 class="h2 financing__heading" data-reveal="up">{hs.financing?.heading || 'Financing'} <span class="accent-text">{hs.financing?.highlight || 'Available.'}</span></h2>
         {settings.financingOffer.verified && settings.financingOffer.headline && (
           <p class="financing__offer" data-reveal="up">{settings.financingOffer.headline}</p>
         )}

@@ -1,4 +1,5 @@
 ---
+import { getGlobalSettings } from '@lib/content';
 /**
  * Homeowners often don't know which of these three they actually need —
  * this section helps them self-identify without making a diagnostic claim,
@@ -30,13 +31,14 @@ const options = [
     modifier: 'replace',
   },
 ];
+const hs = (await getGlobalSettings()).homeSections ?? {};
 ---
 
 <section class="section section--black decision" data-nav-theme="dark">
   <div class="decision__motif" aria-hidden="true"></div>
   <div class="container">
-    <p class="eyebrow eyebrow--inverse eyebrow--center" data-reveal="up">Not Sure Where To Start?</p>
-    <h2 class="h2 decision__heading" data-reveal="up">What Does Your Roof <span class="accent-text">Actually Need?</span></h2>
+    <p class="eyebrow eyebrow--inverse eyebrow--center" data-reveal="up">{hs.decision?.eyebrow || 'Not Sure Where To Start?'}</p>
+    <h2 class="h2 decision__heading" data-reveal="up">{hs.decision?.heading || 'What Does Your Roof'} <span class="accent-text">{hs.decision?.highlight || 'Actually Need?'}</span></h2>
 
     <div class="grid grid--3 decision__grid" data-reveal-group>
       {options.map((option) => (

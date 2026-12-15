@@ -150,6 +150,11 @@ const settings = defineCollection({
         imageAlt: z.string().optional(),
       })
       .default({}),
+    // Homepage section headings, editable from the client dashboard (RDHQ Website Manager). Each component falls
+    // back to its original wording when a value is missing.
+    homeSections: z
+      .record(z.string(), z.object({ eyebrow: z.string().optional(), heading: z.string().optional(), highlight: z.string().optional(), lede: z.string().optional() }))
+      .default({}),
     // Approved embeds (RDHQ Website Manager), by placement id: an allowed embed address, or empty for none.
     // Rendered only by EmbedSlot through src/lib/embeds.ts.
     embeds: z.record(z.string(), z.string()).default({}),
