@@ -1,4 +1,5 @@
 ---
+import { getGlobalSettings } from '@lib/content';
 import { getEntry } from 'astro:content';
 import Button from '@components/ui/Button.astro';
 import MediaSlot from '@components/ui/MediaSlot.astro';
@@ -16,14 +17,17 @@ const signs = [
   'Multiple repairs in the same areas',
   'Interior water damage',
 ];
+const settings = await getGlobalSettings();
+// Section text editable from the client dashboard (RDHQ Website Manager); the original wording when empty.
+const hs = settings.homeSections ?? {};
 ---
 
 <section class="section section--black primary-service" data-nav-theme="dark">
   <span class="primary-service__ghost" aria-hidden="true">01</span>
   <div class="container primary-service__layout">
     <div class="primary-service__copy">
-      <p class="eyebrow eyebrow--inverse" data-reveal="up">Our #1 Service</p>
-      <h2 class="h2" data-reveal="up">When Repairs Aren't Enough, <span class="accent-text">Replace It Right.</span></h2>
+      <p class="eyebrow eyebrow--inverse" data-reveal="up">{hs.primaryService?.eyebrow || 'Our #1 Service'}</p>
+      <h2 class="h2" data-reveal="up">{hs.primaryService?.heading || "When Repairs Aren't Enough,"} <span class="accent-text">{hs.primaryService?.highlight || "Replace It Right."}</span></h2>
       <p class="text-muted primary-service__body" data-reveal="up">
         When repairs are no longer enough, we can replace your roof from tear-off
         through final installation. Free estimates and financing are available

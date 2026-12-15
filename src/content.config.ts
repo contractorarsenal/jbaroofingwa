@@ -153,7 +153,21 @@ const settings = defineCollection({
     // Homepage section headings, editable from the client dashboard (RDHQ Website Manager). Each component falls
     // back to its original wording when a value is missing.
     homeSections: z
-      .record(z.string(), z.object({ eyebrow: z.string().optional(), heading: z.string().optional(), highlight: z.string().optional(), lede: z.string().optional() }))
+      .record(z.string(), z.object({
+          eyebrow: z.string().optional(),
+          heading: z.string().optional(),
+          highlight: z.string().optional(),
+          lede: z.string().optional(),
+          // A second paragraph, and a section photo with its description (alt text), where a section has them.
+          lede2: z.string().optional(),
+          image: z.string().optional(),
+          imageAlt: z.string().optional(),
+        }))
+      .default({}),
+    // About page text, editable from the client dashboard (RDHQ Website Manager), by section; about.astro falls back
+    // to the original wording when a value is missing.
+    aboutSections: z
+      .record(z.string(), z.object({ eyebrow: z.string().optional(), heading: z.string().optional(), lede: z.string().optional() }))
       .default({}),
     // Approved embeds (RDHQ Website Manager), by placement id: an allowed embed address, or empty for none.
     // Rendered only by EmbedSlot through src/lib/embeds.ts.

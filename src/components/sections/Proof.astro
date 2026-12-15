@@ -13,13 +13,15 @@ const featuredIds = ['ajeet-singh', 'prakash-karuppusamy', 'nhat-le'];
 const reviews = (
   await Promise.all(featuredIds.map((id) => getEntry('reviews', id)))
 ).filter((r): r is NonNullable<typeof r> => Boolean(r?.data.published));
+// Section text editable from the client dashboard (RDHQ Website Manager); the original wording when empty.
+const hs = settings.homeSections ?? {};
 ---
 
 <section class="section section--black proof" data-nav-theme="dark">
   <div class="container">
     <div class="proof__header" data-reveal="up">
-      <p class="eyebrow eyebrow--inverse eyebrow--center">Real Customer Feedback</p>
-      <h2 class="h2 proof__heading">Homeowners Trust <span class="accent-text">JBA.</span></h2>
+      <p class="eyebrow eyebrow--inverse eyebrow--center">{hs.proof?.eyebrow || 'Real Customer Feedback'}</p>
+      <h2 class="h2 proof__heading">{hs.proof?.heading || "Homeowners Trust"} <span class="accent-text">{hs.proof?.highlight || "JBA."}</span></h2>
       <p class="text-muted proof__count">100+ Google Reviews</p>
     </div>
 

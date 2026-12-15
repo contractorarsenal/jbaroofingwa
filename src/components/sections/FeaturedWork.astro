@@ -1,17 +1,21 @@
 ---
+import { getGlobalSettings } from '@lib/content';
 import { getFeaturedProjects } from '@lib/content';
 import ProjectCard from '@components/projects/ProjectCard.astro';
 import Button from '@components/ui/Button.astro';
 
 const projects = await getFeaturedProjects(3);
+const settings = await getGlobalSettings();
+// Section text editable from the client dashboard (RDHQ Website Manager); the original wording when empty.
+const hs = settings.homeSections ?? {};
 ---
 
 <section class="section section--off-white featured-work" data-nav-theme="light" data-nav-section="work">
   <div class="container">
     <div class="featured-work__header" data-reveal="up">
       <div>
-        <p class="eyebrow">Our Work</p>
-        <h2 class="h2">Our Work Speaks <span class="accent-text">For Itself.</span></h2>
+        <p class="eyebrow">{hs.work?.eyebrow || 'Our Work'}</p>
+        <h2 class="h2">{hs.work?.heading || "Our Work Speaks"} <span class="accent-text">{hs.work?.highlight || "For Itself."}</span></h2>
       </div>
       <Button href="/projects/" variant="outline">View All Work</Button>
     </div>

@@ -3,11 +3,14 @@ import { getEntry } from 'astro:content';
 import Button from '@components/ui/Button.astro';
 import MediaSlot from '@components/ui/MediaSlot.astro';
 import TrustFacts from '@components/ui/TrustFacts.astro';
+import { getGlobalSettings } from '@lib/content';
 
 // A crew/work-in-progress shot (not just a finished roof) makes this section
 // feel human rather than purely product-photography.
 const introProject = await getEntry('projects', 'project-03-water-damage-roof-repair');
-const introImage = introProject?.data.duringImages[2]; // crew removing damaged decking
+// Text and photo editable from the client dashboard (RDHQ Website Manager); the original wording and photo when empty.
+const about = (await getGlobalSettings()).homeSections?.about ?? {};
+const introImage = about.image || introProject?.data.duringImages[2]; // crew removing damaged decking
 ---
 
 <section class="section section--white company-intro" data-nav-theme="light">
@@ -15,7 +18,7 @@ const introImage = introProject?.data.duringImages[2]; // crew removing damaged 
     <div class="company-intro__art" data-reveal="image">
       <MediaSlot
         image={introImage}
-        alt="JBA crew removing damaged roof decking during repair"
+        alt={about.imageAlt || "JBA crew removing damaged roof decking during repair"}
         tone="light"
         variant={2}
         label="JBA Roofing, crew and project photography pending"
@@ -23,17 +26,13 @@ const introImage = introProject?.data.duringImages[2]; // crew removing damaged 
       />
     </div>
     <div>
-      <p class="eyebrow" data-reveal="up">JBA Roofing</p>
-      <h2 class="h2" data-reveal="up">Roofing Built For <span class="accent-text">Northwest Homes.</span></h2>
+      <p class="eyebrow" data-reveal="up">{about.eyebrow || "JBA Roofing"}</p>
+      <h2 class="h2" data-reveal="up">{about.heading || "Roofing Built For"} <span class="accent-text">{about.highlight || "Northwest Homes."}</span></h2>
       <p class="text-muted company-intro__body" data-reveal="up">
-        JBA Roofing is a Washington-based roofing company focused on
-        high-quality roofing systems, craftsmanship, and long-term
-        protection.
+        {about.lede || "JBA Roofing is a Washington-based roofing company focused on high-quality roofing systems, craftsmanship, and long-term protection."}
       </p>
       <p class="text-muted company-intro__body" data-reveal="up">
-        We serve homeowners across King and Snohomish counties, select Skagit County cities, and Bellingham, with
-        roof replacement as our primary focus, alongside repair, inspection,
-        cleaning, and maintenance.
+        {about.lede2 || "We serve homeowners across King and Snohomish counties, select Skagit County cities, and Bellingham, with roof replacement as our primary focus, alongside repair, inspection, cleaning, and maintenance."}
       </p>
 
       <div class="company-intro__proof" data-reveal="up">

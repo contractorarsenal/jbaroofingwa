@@ -58,6 +58,6 @@ const webSiteSchema = buildWebSiteSchema(settings, siteUrl);
   <ServiceAreaBand />
   <Proof />
   <EmbedSlot id="home-before-faq" />
-  <FaqList faqs={homeFaqs} heading={settings.homeSections?.faq?.heading || 'Straight Answers About Your Roof'} />
+  <FaqList faqs={homeFaqs} heading={settings.homeSections?.faq?.heading || 'Straight Answers About Your Roof'} eyebrow={settings.homeSections?.faq?.eyebrow || undefined} />
   <FinalCTA />
 </BaseLayout>

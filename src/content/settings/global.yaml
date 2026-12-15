@@ -118,6 +118,7 @@ global:
     why:
       eyebrow: "Why JBA"
       heading: "Why Homeowners Choose"
+      highlight: "JBA"
       lede: "Straightforward reasons homeowners work with us, nothing exaggerated."
     roofTip:
       eyebrow: "Roofing Advice From JBA"
@@ -133,7 +134,71 @@ global:
       heading: "Proudly Serving"
       highlight: "Northwest Washington."
     faq:
+      eyebrow: "Homeowner Questions"
       heading: "Straight Answers About Your Roof"
+    # About section near the top of the homepage (its photo and its description too).
+    about:
+      eyebrow: "JBA Roofing"
+      heading: "Roofing Built For"
+      highlight: "Northwest Homes."
+      lede: "JBA Roofing is a Washington-based roofing company focused on high-quality roofing systems, craftsmanship, and long-term protection."
+      lede2: "We serve homeowners across King and Snohomish counties, select Skagit County cities, and Bellingham, with roof replacement as our primary focus, alongside repair, inspection, cleaning, and maintenance."
+      image: "/images/projects/project-03-water-damage-roof-repair/progress-decking.jpg"
+      imageAlt: "JBA crew removing damaged roof decking during repair"
+    primaryService:
+      eyebrow: "Our #1 Service"
+      heading: "When Repairs Aren't Enough,"
+      highlight: "Replace It Right."
+    services:
+      eyebrow: "What We Do"
+      heading: "Roofing Services Built For The"
+      highlight: "Pacific Northwest"
+      lede: "Roof replacement, repair, inspection, cleaning, and maintenance for homeowners across King and Snohomish Counties, select Skagit County cities, and Bellingham."
+    work:
+      eyebrow: "Our Work"
+      heading: "Our Work Speaks"
+      highlight: "For Itself."
+    protect:
+      eyebrow: "Protect What You Have"
+      heading: "Protect The Roof You"
+      highlight: "Already Have."
+    beforeAfter:
+      eyebrow: "The JBA Difference"
+      heading: "See The"
+      highlight: "Difference."
+    proof:
+      eyebrow: "Real Customer Feedback"
+      heading: "Homeowners Trust"
+      highlight: "JBA."
+
+  # About page text (RDHQ Website Manager), by section; the page shows its original wording when a value is empty.
+  aboutSections:
+    hero:
+      eyebrow: "About JBA"
+      heading: "Roofing, run the way we'd want it run on our own house."
+      lede: "We're a Washington-based roofing company focused on high-quality roofing systems, craftsmanship, and long-term protection for homeowners across King and Snohomish counties, select Skagit County cities, and Bellingham."
+    who:
+      eyebrow: "Who We Are"
+      heading: "A Local Team, Not A Call Center."
+      lede: "JBA Roofing is a Washington-based roofing company serving homeowners across King and Snohomish counties, select Skagit County cities, and Bellingham, with roof replacement as our primary focus, alongside repair, inspection, cleaning, and maintenance."
+    reviews:
+      eyebrow: "What Homeowners Say"
+      heading: "Straight From Recent Customers."
+    approach:
+      eyebrow: "How We Approach A Roof"
+      heading: "Inspect First, Recommend Second."
+      lede: "Our approach is simple: inspect first, document what we find, and give you a straight recommendation instead of defaulting to whichever job is bigger. If a repair genuinely solves the problem, that's what we'll tell you."
+    videos:
+      eyebrow: "From The Roofer"
+      heading: "Roofing Advice From JBA"
+      lede: "Straightforward answers to the questions homeowners ask us about inspections, aging roofs, and preparing for Washington weather."
+    expect:
+      eyebrow: "What Homeowners Can Expect"
+      heading: "Clear Communication, Start To Finish."
+      lede: "From the first inspection to the final walkthrough, you'll know what we found, what we recommend, and why, before any work begins. No pressure toward a bigger job than the one your roof actually needs."
+    team:
+      eyebrow: "Team"
+      heading: "Who you'll actually work with."
 
   # Embeds added through the RDHQ Website Manager after approval (empty: nothing shown).
   embeds:

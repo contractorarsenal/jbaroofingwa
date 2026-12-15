@@ -1,15 +1,19 @@
 ---
+import { getGlobalSettings } from '@lib/content';
 /**
  * Pairs maintenance/cleaning with inspection — both are about protecting
  * and understanding a roof you already have, rather than replacing it.
  */
 import Button from '@components/ui/Button.astro';
+const settings = await getGlobalSettings();
+// Section text editable from the client dashboard (RDHQ Website Manager); the original wording when empty.
+const hs = settings.homeSections ?? {};
 ---
 
 <section class="section section--charcoal protect-roof" data-nav-theme="dark">
   <div class="container">
-    <p class="eyebrow eyebrow--inverse eyebrow--center" data-reveal="up">Protect What You Have</p>
-    <h2 class="h2 protect-roof__heading" data-reveal="up">Protect The Roof You <span class="accent-text">Already Have.</span></h2>
+    <p class="eyebrow eyebrow--inverse eyebrow--center" data-reveal="up">{hs.protect?.eyebrow || 'Protect What You Have'}</p>
+    <h2 class="h2 protect-roof__heading" data-reveal="up">{hs.protect?.heading || "Protect The Roof You"} <span class="accent-text">{hs.protect?.highlight || "Already Have."}</span></h2>
 
     <div class="protect-roof__grid">
       <div class="protect-roof__col" data-reveal="up">

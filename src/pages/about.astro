@@ -12,6 +12,8 @@ import { getEntry, getCollection } from 'astro:content';
 const team = await getPublishedTeam();
 const settings = await getGlobalSettings();
 
+// Page text editable from the client dashboard (RDHQ Website Manager); the original wording when empty.
+const as = settings.aboutSections ?? {};
 const insuranceOnly = settings.insuranceBonded.verified && settings.insuranceBonded.value;
 
 const [project02, project05, project06, reviewPrakash, reviewThao, reviewJoe, reviewSusan, videosRaw] = await Promise.all([
@@ -35,9 +37,9 @@ const videos = videosRaw.sort((a, b) => a.data.order - b.data.order);
   description="JBA Roofing is a GAF Master Elite roofing contractor serving King and Snohomish counties, select Skagit County cities, and Bellingham, Washington."
 >
   <PageHero
-    eyebrow="About JBA"
-    title="Roofing, run the way we'd want it run on our own house."
-    description="We're a Washington-based roofing company focused on high-quality roofing systems, craftsmanship, and long-term protection for homeowners across King and Snohomish counties, select Skagit County cities, and Bellingham."
+    eyebrow={as.hero?.eyebrow || "About JBA"}
+    title={as.hero?.heading || "Roofing, run the way we'd want it run on our own house."}
+    description={as.hero?.lede || "We're a Washington-based roofing company focused on high-quality roofing systems, craftsmanship, and long-term protection for homeowners across King and Snohomish counties, select Skagit County cities, and Bellingham."}
     image={project02?.data.afterImages[0]}
   />
 
@@ -47,13 +49,10 @@ const videos = videosRaw.sort((a, b) => a.data.order - b.data.order);
         <MediaSlot image={project06?.data.afterImages[0]} alt="Completed roof replacement, viewed from the ground" tone="light" variant={1} sizes="(min-width: 900px) 50vw, 100vw" />
       </div>
       <div>
-        <p class="eyebrow" data-reveal="up">Who We Are</p>
-        <h2 class="h2" data-reveal="up">A Local Team, Not A Call Center.</h2>
+        <p class="eyebrow" data-reveal="up">{as.who?.eyebrow || "Who We Are"}</p>
+        <h2 class="h2" data-reveal="up">{as.who?.heading || "A Local Team, Not A Call Center."}</h2>
         <p class="text-muted about-split__body" data-reveal="up">
-          JBA Roofing is a Washington-based roofing company serving homeowners
-          across King and Snohomish counties, select Skagit County cities, and Bellingham, with roof replacement as
-          our primary focus, alongside repair, inspection, cleaning, and
-          maintenance.
+          {as.who?.lede || "JBA Roofing is a Washington-based roofing company serving homeowners across King and Snohomish counties, select Skagit County cities, and Bellingham, with roof replacement as our primary focus, alongside repair, inspection, cleaning, and maintenance."}
         </p>
         <ul class="about-intro__facts" data-reveal="up">
           {settings.yearsExperience.verified && settings.yearsExperience.value && <li>{settings.yearsExperience.value}</li>}
@@ -76,8 +75,8 @@ const videos = videosRaw.sort((a, b) => a.data.order - b.data.order);
   {aboutReviews.length > 0 && (
     <section class="section section--off-white" data-nav-theme="light">
       <div class="container">
-        <p class="eyebrow eyebrow--center">What Homeowners Say</p>
-        <h2 class="h2 about-reviews__heading">Straight From Recent Customers.</h2>
+        <p class="eyebrow eyebrow--center">{as.reviews?.eyebrow || "What Homeowners Say"}</p>
+        <h2 class="h2 about-reviews__heading">{as.reviews?.heading || "Straight From Recent Customers."}</h2>
         <div class="grid grid--2 about-reviews__grid" data-reveal-group>
           {aboutReviews.map((review) => <ReviewCard review={review} data-reveal="up" />)}
         </div>
@@ -88,13 +87,10 @@ const videos = videosRaw.sort((a, b) => a.data.order - b.data.order);
   <section class="section section--alt" data-nav-theme="light">
     <div class="container about-split">
       <div>
-        <p class="eyebrow" data-reveal="up">How We Approach A Roof</p>
-        <h2 class="h2" data-reveal="up">Inspect First, Recommend Second.</h2>
+        <p class="eyebrow" data-reveal="up">{as.approach?.eyebrow || "How We Approach A Roof"}</p>
+        <h2 class="h2" data-reveal="up">{as.approach?.heading || "Inspect First, Recommend Second."}</h2>
         <p class="text-muted about-split__body" data-reveal="up">
-          Our approach is simple: inspect first, document what we find, and
-          give you a straight recommendation instead of defaulting to whichever
-          job is bigger. If a repair genuinely solves the problem, that's what
-          we'll tell you.
+          {as.approach?.lede || "Our approach is simple: inspect first, document what we find, and give you a straight recommendation instead of defaulting to whichever job is bigger. If a repair genuinely solves the problem, that's what we'll tell you."}
         </p>
       </div>
       <div class="about-split__art" data-reveal="image">
@@ -106,11 +102,10 @@ const videos = videosRaw.sort((a, b) => a.data.order - b.data.order);
   {videos.length > 0 && (
     <section id="roofing-advice" class="section section--black about-videos" data-nav-theme="dark">
       <div class="container">
-        <p class="eyebrow eyebrow--inverse eyebrow--center" data-reveal="up">From The Roofer</p>
-        <h2 class="h2 about-videos__heading" data-reveal="up">Roofing Advice From JBA</h2>
+        <p class="eyebrow eyebrow--inverse eyebrow--center" data-reveal="up">{as.videos?.eyebrow || "From The Roofer"}</p>
+        <h2 class="h2 about-videos__heading" data-reveal="up">{as.videos?.heading || "Roofing Advice From JBA"}</h2>
         <p class="text-muted about-videos__lede" data-reveal="up">
-          Straightforward answers to the questions homeowners ask us about
-          inspections, aging roofs, and preparing for Washington weather.
+          {as.videos?.lede || "Straightforward answers to the questions homeowners ask us about inspections, aging roofs, and preparing for Washington weather."}
         </p>
         <div class="about-videos__grid" data-reveal-group>
           {videos.map((video, i) => (
@@ -140,12 +135,10 @@ const videos = videosRaw.sort((a, b) => a.data.order - b.data.order);
         <MediaSlot image={project06?.data.duringImages[1]} alt="Roofing crew mid-installation on an aging roof replacement" tone="light" variant={3} sizes="(min-width: 900px) 50vw, 100vw" />
       </div>
       <div>
-        <p class="eyebrow" data-reveal="up">What Homeowners Can Expect</p>
-        <h2 class="h2" data-reveal="up">Clear Communication, Start To Finish.</h2>
+        <p class="eyebrow" data-reveal="up">{as.expect?.eyebrow || "What Homeowners Can Expect"}</p>
+        <h2 class="h2" data-reveal="up">{as.expect?.heading || "Clear Communication, Start To Finish."}</h2>
         <p class="text-muted about-split__body" data-reveal="up">
-          From the first inspection to the final walkthrough, you'll know what
-          we found, what we recommend, and why, before any work begins. No
-          pressure toward a bigger job than the one your roof actually needs.
+          {as.expect?.lede || "From the first inspection to the final walkthrough, you'll know what we found, what we recommend, and why, before any work begins. No pressure toward a bigger job than the one your roof actually needs."}
         </p>
       </div>
     </div>
@@ -165,8 +158,8 @@ const videos = videosRaw.sort((a, b) => a.data.order - b.data.order);
   {team.length > 0 && (
     <section class="section">
       <div class="container about-team">
-        <p class="eyebrow">Team</p>
-        <h2 class="h2">Who you'll actually work with.</h2>
+        <p class="eyebrow">{as.team?.eyebrow || "Team"}</p>
+        <h2 class="h2">{as.team?.heading || "Who you'll actually work with."}</h2>
         <div class="grid grid--3 about-team__grid">
           {team.map((member) => (
             <div class="team-card">

@@ -1,4 +1,5 @@
 ---
+import { getGlobalSettings } from '@lib/content';
 const slugs = ['roof-replacement', 'roof-inspection', 'roof-cleaning', 'roof-repair', 'roof-maintenance'];
 import { getCollection, getEntry } from 'astro:content';
 import MediaSlot from '@components/ui/MediaSlot.astro';
@@ -21,13 +22,16 @@ const serviceImages: Record<string, { image?: string; alt: string }> = {
   'roof-repair': { image: project03?.data.duringImages[1], alt: 'Water-damaged roof decking discovered during a repair inspection' },
   'roof-maintenance': { image: project06?.data.beforeImages[0], alt: 'Aging roof before a maintenance visit' },
 };
+const settings = await getGlobalSettings();
+// Section text editable from the client dashboard (RDHQ Website Manager); the original wording when empty.
+const hs = settings.homeSections ?? {};
 ---
 
 <section class="section section--charcoal services-grid" data-nav-theme="dark" data-nav-section="services">
   <div class="container">
-    <p class="eyebrow eyebrow--center" data-reveal="up">What We Do</p>
-    <h2 class="h2 services-grid__heading" data-reveal="up">Roofing Services Built For The <span class="accent-text">Pacific Northwest</span></h2>
-    <p class="text-muted services-grid__lede" data-reveal="up">Roof replacement, repair, inspection, cleaning, and maintenance for homeowners across King and Snohomish Counties, select Skagit County cities, and Bellingham.</p>
+    <p class="eyebrow eyebrow--center" data-reveal="up">{hs.services?.eyebrow || 'What We Do'}</p>
+    <h2 class="h2 services-grid__heading" data-reveal="up">{hs.services?.heading || "Roofing Services Built For The"} <span class="accent-text">{hs.services?.highlight || "Pacific Northwest"}</span></h2>
+    <p class="text-muted services-grid__lede" data-reveal="up">{hs.services?.lede || "Roof replacement, repair, inspection, cleaning, and maintenance for homeowners across King and Snohomish Counties, select Skagit County cities, and Bellingham."}</p>
 
     <div class="services-grid__cards" data-reveal-group>
       {services.map((service, i) => {

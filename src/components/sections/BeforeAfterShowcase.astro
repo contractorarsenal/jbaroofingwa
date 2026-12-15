@@ -1,4 +1,5 @@
 ---
+import { getGlobalSettings } from '@lib/content';
 import { getPublishedProjects } from '@lib/content';
 import BeforeAfterSlider from '@components/projects/BeforeAfterSlider.astro';
 import { projectImageAlt } from '@lib/project-media';
@@ -18,12 +19,15 @@ const ordered = [
   ...priority.map((id) => withPhotos.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p)),
   ...withPhotos.filter((p) => !priority.includes(p.id)),
 ];
+const settings = await getGlobalSettings();
+// Section text editable from the client dashboard (RDHQ Website Manager); the original wording when empty.
+const hs = settings.homeSections ?? {};
 ---
 
 <section class="section section--charcoal before-after" data-nav-theme="dark">
   <div class="container">
-    <p class="eyebrow eyebrow--inverse eyebrow--center" data-reveal="up">The JBA Difference</p>
-    <h2 class="h2 before-after__heading" data-reveal="up">See The <span class="accent-text">Difference.</span></h2>
+    <p class="eyebrow eyebrow--inverse eyebrow--center" data-reveal="up">{hs.beforeAfter?.eyebrow || 'The JBA Difference'}</p>
+    <h2 class="h2 before-after__heading" data-reveal="up">{hs.beforeAfter?.heading || "See The"} <span class="accent-text">{hs.beforeAfter?.highlight || "Difference."}</span></h2>
 
     {ordered.length > 0 && (
       <div class="grid grid--3 before-after__grid" data-reveal-group>

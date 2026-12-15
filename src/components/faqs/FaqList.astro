@@ -5,15 +5,16 @@ import type { CollectionEntry } from 'astro:content';
 interface Props {
   faqs: CollectionEntry<'faqs'>[];
   heading?: string;
+  eyebrow?: string;
 }
 
-const { faqs, heading = 'Straight Answers About Your Roof' } = Astro.props;
+const { faqs, heading = 'Straight Answers About Your Roof', eyebrow = 'Homeowner Questions' } = Astro.props;
 ---
 
 {faqs.length > 0 && (
   <section id="faq" class="section section--off-white faq-section" data-nav-theme="light">
     <div class="container">
-      <p class="eyebrow eyebrow--center" data-reveal="up">Homeowner Questions</p>
+      <p class="eyebrow eyebrow--center" data-reveal="up">{eyebrow}</p>
       <h2 class="h2 faq-section__heading" data-reveal="up">{heading}</h2>
       <Accordion items={faqs.map((f) => ({ question: f.data.question, answer: f.data.answer }))} columns />
     </div>
