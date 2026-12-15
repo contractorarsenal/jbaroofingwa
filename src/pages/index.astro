@@ -1,4 +1,5 @@
 ---
+import EmbedSlot from '@components/ui/EmbedSlot.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Hero from '@components/sections/Hero.astro';
 import CredentialsStrip from '@components/global/CredentialsStrip.astro';
@@ -43,6 +44,7 @@ const webSiteSchema = buildWebSiteSchema(settings, siteUrl);
   <DecisionBand />
   <PrimaryServiceFeature />
   <ServicesGrid />
+  <EmbedSlot id="home-after-services" />
   <FeaturedWork />
   <RepairReplaceRejuvenate />
   <WhyJBA />
@@ -51,9 +53,11 @@ const webSiteSchema = buildWebSiteSchema(settings, siteUrl);
   <FeaturedRoofTip />
   <Process />
   <Financing />
+  <EmbedSlot id="home-after-financing" tone="off-white" />
   <BeforeAfterShowcase />
   <ServiceAreaBand />
   <Proof />
+  <EmbedSlot id="home-before-faq" />
   <FaqList faqs={homeFaqs} heading="Straight Answers About Your Roof" />
   <FinalCTA />
 </BaseLayout>

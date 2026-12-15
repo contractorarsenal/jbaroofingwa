@@ -6,13 +6,14 @@ import TrustFacts from '@components/ui/TrustFacts.astro';
 import MediaSlot from '@components/ui/MediaSlot.astro';
 
 const settings = await getGlobalSettings();
-// Real finished-roof aerial from Project 01, the strongest single-image
+// The photo set in global.yaml (homeHero.image), editable on its own from the client dashboard. Before that:
+// real finished-roof aerial from Project 01, the strongest single-image
 // composition of the seven project sets, as a full-bleed hero background.
 // Falls back to the roof-replacement service's own heroImage, then to
 // MediaSlot's branded placeholder, if project content is ever unpublished.
 const heroProject = await getEntry('projects', 'project-01-shingle-roof-replacement');
 const replacementService = await getEntry('services', 'roof-replacement');
-const heroImage = heroProject?.data.droneImages[0] ?? replacementService?.data.heroImage;
+const heroImage = settings.homeHero?.image || heroProject?.data.droneImages[0] || replacementService?.data.heroImage;
 const hero = {
   eyebrow: settings.homeHero?.eyebrow || 'Roofing · Northwest Washington',
   heading: settings.homeHero?.heading || 'A Better Roof Starts With The',
@@ -27,7 +28,7 @@ const hero = {
   <div class="hero__bg" data-parallax>
     <MediaSlot
       image={heroImage}
-      alt="Completed shingle roof viewed from above"
+      alt={settings.homeHero?.imageAlt || 'Completed shingle roof viewed from above'}
       tone="dark"
       variant={1}
       loading="eager"

@@ -1,4 +1,5 @@
 ---
+import EmbedSlot from '@components/ui/EmbedSlot.astro';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import PageHero from '@components/sections/PageHero.astro';
 import ReviewCard from '@components/reviews/ReviewCard.astro';
@@ -59,6 +60,7 @@ const heroProject = await getEntry('projects', 'project-01-shingle-roof-replacem
     </section>
   )}
 
+  <EmbedSlot id="reviews-before-cta" />
   <FinalCTA />
 </BaseLayout>
 

@@ -1,0 +1,53 @@
+---
+/**
+ * One place on a page where an approved embed can appear (RDHQ Website Manager). Renders nothing unless
+ * global.yaml `embeds.<id>` holds an allowed embed address; see src/lib/embeds.ts.
+ */
+import { getGlobalSettings } from '@lib/content';
+import { embedFrame } from '@lib/embeds';
+
+interface Props {
+  id: string;
+  tone?: 'white' | 'off-white';
+}
+const { id, tone = 'white' } = Astro.props;
+const settings = await getGlobalSettings();
+const frame = embedFrame(settings.embeds?.[id]);
+---
+
+{
+  frame && (
+    <section class={`section section--${tone} embed-slot`} data-nav-theme="light" data-embed-slot={id}>
+      <div class="container">
+        <div class="embed-slot__frame" style={frame.ratio ? `aspect-ratio: ${frame.ratio}` : `height: ${frame.height}px`}>
+          <iframe
+            src={frame.src}
+            title={frame.title}
+            loading="lazy"
+            referrerpolicy="strict-origin-when-cross-origin"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+            allow={frame.allow}
+            allowfullscreen={frame.ratio ? true : undefined}
+          />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .embed-slot__frame {
+    width: 100%;
+    max-width: 960px;
+    margin-inline: auto;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: #fff;
+  }
+  .embed-slot__frame iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>

@@ -145,8 +145,14 @@ const settings = defineCollection({
         heading: z.string().optional(),
         highlight: z.string().optional(),
         description: z.string().optional(),
+        // The homepage's main photo and its description for screen readers and search engines (alt text).
+        image: z.string().optional(),
+        imageAlt: z.string().optional(),
       })
       .default({}),
+    // Approved embeds (RDHQ Website Manager), by placement id: an allowed embed address, or empty for none.
+    // Rendered only by EmbedSlot through src/lib/embeds.ts.
+    embeds: z.record(z.string(), z.string()).default({}),
 
     defaultSeoTitle: z.string(),
     defaultMetaDescription: z.string(),

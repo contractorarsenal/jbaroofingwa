@@ -106,6 +106,16 @@ global:
     heading: "A Better Roof Starts With The"
     highlight: "Right Roofer."
     description: "Roof replacement, repair, inspection, cleaning, and maintenance for homeowners across King and Snohomish Counties, select Skagit County cities, and Bellingham."
+    image: "/images/projects/project-01-shingle-roof-replacement/after-aerial.jpg"
+    imageAlt: "Completed shingle roof viewed from above"
+
+  # Embeds added through the RDHQ Website Manager after approval (empty: nothing shown).
+  embeds:
+    home-after-services: ""
+    home-after-financing: ""
+    home-before-faq: ""
+    contact-after-form: ""
+    reviews-before-cta: ""
 
   defaultSeoTitle: "JBA Roofing | Roof Replacement & Repair in King County, WA"
   defaultMetaDescription: "JBA Roofing provides roof replacement, repair, inspection, cleaning, and maintenance across King and Snohomish counties, select Skagit County cities, and Bellingham in Washington. Free estimates, financing available."
