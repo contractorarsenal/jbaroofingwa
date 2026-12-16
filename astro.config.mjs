@@ -48,6 +48,7 @@ export default defineConfig({
       filter: (page) =>
         !page.includes('/thank-you') &&
         !page.includes('/preview') &&
+        !page.endsWith('/book/') && // staging-only Instant Book, noindexed
         (hasPublishedArticles || !page.endsWith('/resources/')),
     }),
   ],
