@@ -584,7 +584,46 @@ const articles = defineCollection({
   }),
 });
 
+/* ------------------------------------------------------------------ */
+/* PAGES made in the client dashboard (CAHQ Website Manager > New page) */
+/* ------------------------------------------------------------------ */
+// A page is a hero plus a list of sections from a fixed set. Every value is
+// plain text, a site image path or a checked link; nothing here is executed.
+// src/pages/[page].astro renders them with the site's own components.
+const pageSection = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('heading'), text: z.string() }),
+  z.object({ type: z.literal('text'), heading: z.string().optional(), text: z.string() }),
+  z.object({ type: z.literal('image'), image: z.string(), alt: z.string(), caption: z.string().optional() }),
+  z.object({ type: z.literal('button'), label: z.string(), href: z.string() }),
+  z.object({ type: z.literal('service'), service: z.string() }),
+  z.object({
+    type: z.literal('faq'),
+    heading: z.string().optional(),
+    items: z.array(z.object({ question: z.string(), answer: z.string() })).min(1),
+  }),
+  z.object({ type: z.literal('cta'), eyebrow: z.string().optional(), heading: z.string(), text: z.string() }),
+]);
+
+const pages = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/content/pages' }),
+  schema: z.object({
+    title: z.string(),
+    published: z.boolean().default(false),
+    // Listed under Quick Links in the footer, so the page is linked from every page.
+    showInFooter: z.boolean().default(true),
+    hero: z.object({
+      eyebrow: z.string().optional(),
+      heading: z.string(),
+      text: z.string().optional(),
+      image: z.string().optional(),
+    }),
+    sections: z.array(pageSection).default([]),
+    seo: seoSchema.default({ noindex: false }),
+  }),
+});
+
 export const collections = {
+  pages,
   settings,
   services,
   projects,

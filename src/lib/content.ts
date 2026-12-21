@@ -49,6 +49,12 @@ export async function getProjectsForLocation(locationSlug: string): Promise<Coll
   return projects.filter((p) => p.data.relatedLocation?.id === locationSlug);
 }
 
+/** Pages made in the client dashboard, published only, by title. */
+export async function getPublishedPages(): Promise<CollectionEntry<'pages'>[]> {
+  const pages = await getCollection('pages', ({ data }) => data.published);
+  return pages.sort((a, b) => a.data.title.localeCompare(b.data.title));
+}
+
 export async function getPublishedLocations(): Promise<CollectionEntry<'locations'>[]> {
   return getCollection('locations', ({ data }) => data.published);
 }

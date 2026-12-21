@@ -1,0 +1,152 @@
+---
+/**
+ * Pages made in the client dashboard (CAHQ Website Manager > New page). Each one is a file in
+ * src/content/pages/ built from a fixed set of sections, so a new page always gets the site's
+ * header, footer, typography, colours, responsive layout, canonical URL, Open Graph tags and a
+ * sitemap entry. Nothing in a page file is executed: every value is rendered as plain text.
+ * Only `published: true` pages are built. Existing routes always win over a page of the same name.
+ */
+import type { GetStaticPaths } from 'astro';
+import { getCollection, getEntry } from 'astro:content';
+import BaseLayout from '@layouts/BaseLayout.astro';
+import Breadcrumb from '@components/global/Breadcrumb.astro';
+import PageHero from '@components/sections/PageHero.astro';
+import FinalCTA from '@components/sections/FinalCTA.astro';
+import Accordion from '@components/ui/Accordion.astro';
+import Button from '@components/ui/Button.astro';
+import MediaSlot from '@components/ui/MediaSlot.astro';
+import { buildBreadcrumbSchema } from '@lib/schema';
+
+export const getStaticPaths = (async () => {
+  const pages = await getCollection('pages', ({ data }) => data.published);
+  return pages.map((entry) => ({ params: { page: entry.id }, props: { entry } }));
+}) satisfies GetStaticPaths;
+
+const { entry } = Astro.props;
+const { data } = entry;
+const siteUrl = Astro.site?.toString() ?? 'https://jbaroofpro.com';
+const pageUrl = new URL(`/${entry.id}/`, siteUrl).toString();
+
+const paragraphs = (text: string) => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
+// Service sections show the service's own name, short description and photo, so they stay in step with the service page.
+const sections = await Promise.all(
+  data.sections.map(async (s) => {
+    if (s.type !== 'service') return { ...s, entry: null };
+    const service = await getEntry('services', s.service);
+    return { ...s, entry: service?.data.published ? service : null };
+  })
+);
+
+const faqItems = data.sections.flatMap((s) => (s.type === 'faq' ? s.items : []));
+const faqSchema = faqItems.length
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faqItems.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })),
+    }
+  : null;
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: 'Home', url: new URL('/', siteUrl).toString() },
+  { name: data.title, url: pageUrl },
+]);
+// Alternate the light backgrounds so neighbouring sections read as separate blocks.
+let light = 0;
+const tone = () => (light++ % 2 === 0 ? 'section--white' : 'section--off-white');
+---
+
+<BaseLayout
+  title={data.seo.title ?? data.title}
+  description={data.seo.description ?? data.hero.text}
+  ogImage={data.seo.ogImage}
+  noindex={data.seo.noindex}
+  jsonLd={[breadcrumbSchema, faqSchema]}
+>
+  <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: data.title }]} />
+  <PageHero eyebrow={data.hero.eyebrow} title={data.hero.heading} description={data.hero.text} image={data.hero.image} />
+
+  {sections.map((s) => {
+    if (s.type === 'heading') {
+      return (
+        <section class:list={['section', 'section--tight', tone(), 'custom-page__block']} data-nav-theme="light">
+          <div class="container container--narrow"><h2 class="h2">{s.text}</h2></div>
+        </section>
+      );
+    }
+    if (s.type === 'text') {
+      return (
+        <section class:list={['section', 'section--tight', tone(), 'custom-page__block']} data-nav-theme="light">
+          <div class="container container--narrow custom-page__text">
+            {s.heading && <h2 class="h3">{s.heading}</h2>}
+            {paragraphs(s.text).map((p) => <p class="text-muted">{p}</p>)}
+          </div>
+        </section>
+      );
+    }
+    if (s.type === 'image') {
+      return (
+        <section class:list={['section', 'section--tight', tone(), 'custom-page__block']} data-nav-theme="light">
+          <figure class="container container--narrow custom-page__figure">
+            <div class="custom-page__media"><MediaSlot image={s.image} alt={s.alt} tone="light" sizes="(min-width: 900px) 860px, 100vw" /></div>
+            {s.caption && <figcaption class="text-muted">{s.caption}</figcaption>}
+          </figure>
+        </section>
+      );
+    }
+    if (s.type === 'button') {
+      return (
+        <section class:list={['section', 'section--tight', tone(), 'custom-page__block']} data-nav-theme="light">
+          <div class="container container--narrow custom-page__actions">
+            <Button href={s.href} analyticsEvent="estimate_cta_click" analyticsLocation="custom_page">{s.label}</Button>
+          </div>
+        </section>
+      );
+    }
+    if (s.type === 'service') {
+      return s.entry ? (
+        <section class:list={['section', 'section--tight', tone(), 'custom-page__block']} data-nav-theme="light">
+          <div class="container container--narrow custom-page__service">
+            {s.entry.data.heroImage && <div class="custom-page__service-media"><MediaSlot image={s.entry.data.heroImage} alt="" tone="light" sizes="(min-width: 700px) 320px, 100vw" /></div>}
+            <div>
+              <h2 class="h3">{s.entry.data.title}</h2>
+              <p class="text-muted">{s.entry.data.shortDescription}</p>
+              <Button href={`/services/${s.entry.id}/`} variant="outline">Learn more</Button>
+            </div>
+          </div>
+        </section>
+      ) : null;
+    }
+    if (s.type === 'faq') {
+      return (
+        <section class="section section--off-white custom-page__block" data-nav-theme="light">
+          <div class="container">
+            {s.heading && <h2 class="h2 custom-page__faq-heading">{s.heading}</h2>}
+            <Accordion items={s.items} columns />
+          </div>
+        </section>
+      );
+    }
+    if (s.type === 'cta') {
+      return <FinalCTA heading={s.heading} description={s.text} {...(s.eyebrow ? { eyebrow: s.eyebrow } : {})} />;
+    }
+    return null;
+  })}
+</BaseLayout>
+
+<style>
+  .custom-page__text > * + * { margin-top: var(--space-4); }
+  .custom-page__text p { max-width: 68ch; }
+  .custom-page__figure { margin-inline: auto; }
+  .custom-page__media { border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 10; }
+  .custom-page__media :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .custom-page__figure figcaption { margin-top: var(--space-3); font-size: var(--step--1, 0.9rem); }
+  .custom-page__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .custom-page__service { display: grid; gap: var(--space-5); align-items: center; }
+  .custom-page__service > div > * + * { margin-top: var(--space-3); }
+  .custom-page__service-media { border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3; }
+  .custom-page__service-media :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .custom-page__faq-heading { text-align: center; margin-bottom: var(--space-6); max-width: 720px; margin-inline: auto; }
+  @media (min-width: 700px) {
+    .custom-page__service { grid-template-columns: 320px 1fr; }
+  }
+</style>

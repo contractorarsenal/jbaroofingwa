@@ -1,5 +1,5 @@
 ---
-import { getGlobalSettings, getPublishedLocations } from '@lib/content';
+import { getGlobalSettings, getPublishedLocations, getPublishedPages } from '@lib/content';
 import Button from '@components/ui/Button.astro';
 
 const settings = await getGlobalSettings();
@@ -28,6 +28,8 @@ const quickLinks = [
   { href: '/contact/', label: 'Contact' },
   { href: '/#financing', label: 'Financing' },
   { href: '/#faq', label: 'FAQ' },
+  // Pages made in the client dashboard, so each new page is linked from every page.
+  ...(await getPublishedPages()).filter((p) => p.data.showInFooter).map((p) => ({ href: `/${p.id}/`, label: p.data.title })),
 ];
 
 const hasSocial = !!(settings.socialUrls?.facebook || settings.socialUrls?.instagram);
