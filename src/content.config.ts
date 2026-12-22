@@ -150,6 +150,14 @@ const settings = defineCollection({
         imageAlt: z.string().optional(),
       })
       .default({}),
+    // The homepage's search title and description, editable from the client dashboard (RDHQ Website Manager). The
+    // homepage falls back to its original wording when a value is missing.
+    homeSeo: z
+      .object({
+        title: z.string().optional(),
+        description: z.string().optional(),
+      })
+      .default({}),
     // Homepage section headings, editable from the client dashboard (RDHQ Website Manager). Each component falls
     // back to its original wording when a value is missing.
     homeSections: z

@@ -33,8 +33,8 @@ const webSiteSchema = buildWebSiteSchema(settings, siteUrl);
 ---
 
 <BaseLayout
-  title="Roofing Company in Everett, WA & Snohomish County"
-  description="Everett-based roofing contractor for roof replacement, repair, inspection, cleaning, and maintenance in King and Snohomish counties. Get a free estimate."
+  title={settings.homeSeo?.title?.trim() || "Roofing Company in Everett, WA & Snohomish County"}
+  description={settings.homeSeo?.description?.trim() || "Everett-based roofing contractor for roof replacement, repair, inspection, cleaning, and maintenance in King and Snohomish counties. Get a free estimate."}
   jsonLd={webSiteSchema}
 >
   <Hero />

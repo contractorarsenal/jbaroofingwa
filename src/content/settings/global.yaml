@@ -109,6 +109,11 @@ global:
     image: "/images/projects/project-01-shingle-roof-replacement/after-aerial.jpg"
     imageAlt: "Completed shingle roof viewed from above"
 
+  # Homepage search title and description (RDHQ Website Manager); same wording as written in the homepage before.
+  homeSeo:
+    title: "Roofing Company in Everett, WA & Snohomish County"
+    description: "Everett-based roofing contractor for roof replacement, repair, inspection, cleaning, and maintenance in King and Snohomish counties. Get a free estimate."
+
   # Homepage section headings (RDHQ Website Manager); same wording as written in the components before.
   homeSections:
     decision:
