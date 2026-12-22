@@ -213,6 +213,12 @@ global:
     contact-after-form: ""
     reviews-before-cta: ""
 
+  # The blog overview's heading block (/resources/), editable from the RDHQ Website Manager.
+  blogPage:
+    eyebrow: "JBA Roofing Blog"
+    heading: "Straight answers on roofing in the Pacific Northwest."
+    description: "Practical advice for Western Washington homeowners: what to watch for, what wet winters and moss do to a roof, and how to decide between a repair and a replacement."
+
   defaultSeoTitle: "JBA Roofing | Roof Replacement & Repair in King County, WA"
   defaultMetaDescription: "JBA Roofing provides roof replacement, repair, inspection, cleaning, and maintenance across King and Snohomish counties, select Skagit County cities, and Bellingham in Washington. Free estimates, financing available."
   defaultOgImage: /images/og/default-og.jpg

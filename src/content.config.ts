@@ -180,6 +180,11 @@ const settings = defineCollection({
     // Approved embeds (RDHQ Website Manager), by placement id: an allowed embed address, or empty for none.
     // Rendered only by EmbedSlot through src/lib/embeds.ts.
     embeds: z.record(z.string(), z.string()).default({}),
+    // The blog overview's heading block (/resources/), editable from the client dashboard (RDHQ Website Manager);
+    // the page falls back to its original wording when a value is missing.
+    blogPage: z
+      .object({ eyebrow: z.string().optional(), heading: z.string().optional(), description: z.string().optional() })
+      .default({}),
 
     defaultSeoTitle: z.string(),
     defaultMetaDescription: z.string(),
@@ -596,8 +601,16 @@ const articles = defineCollection({
 /* PAGES made in the client dashboard (CAHQ Website Manager > New page) */
 /* ------------------------------------------------------------------ */
 // A page is a hero plus a list of sections from a fixed set. Every value is
-// plain text, a site image path or a checked link; nothing here is executed.
+// plain text, a site image path, a checked link, an allowed embed address or
+// a tree of allowed HTML tags; nothing here is executed.
 // src/pages/[page].astro renders them with the site's own components.
+type HtmlNode = { tag: string; attrs?: Record<string, string>; children?: (string | HtmlNode)[] };
+const htmlChild: z.ZodType<string | HtmlNode> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.object({ tag: z.string(), attrs: z.record(z.string(), z.string()).optional(), children: z.array(htmlChild).optional() }),
+  ])
+);
 const pageSection = z.discriminatedUnion('type', [
   z.object({ type: z.literal('heading'), text: z.string() }),
   z.object({ type: z.literal('text'), heading: z.string().optional(), text: z.string() }),
@@ -610,6 +623,11 @@ const pageSection = z.discriminatedUnion('type', [
     items: z.array(z.object({ question: z.string(), answer: z.string() })).min(1),
   }),
   z.object({ type: z.literal('cta'), eyebrow: z.string().optional(), heading: z.string(), text: z.string() }),
+  // Custom HTML, stored as a tree (never as markup): CustomHtml.astro renders only its allowed tags and attributes,
+  // every value escaped, so nothing in it can run.
+  z.object({ type: z.literal('html'), nodes: z.array(htmlChild).max(400) }),
+  // An embed from an allowed provider (src/lib/embeds.ts), shown in a sandboxed iframe.
+  z.object({ type: z.literal('embed'), src: z.string() }),
 ]);
 
 const pages = defineCollection({

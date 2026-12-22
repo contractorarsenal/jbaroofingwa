@@ -4,12 +4,14 @@ import PageHero from '@components/sections/PageHero.astro';
 import Breadcrumb from '@components/global/Breadcrumb.astro';
 import FinalCTA from '@components/sections/FinalCTA.astro';
 import MediaSlot from '@components/ui/MediaSlot.astro';
-import { getPublishedArticles } from '@lib/content';
+import { getGlobalSettings, getPublishedArticles } from '@lib/content';
 import { buildBreadcrumbSchema } from '@lib/schema';
 
 // The blog lives at /resources/ (the section this collection was built for);
 // "Blog" is the label visitors see in the navigation. /blog/ redirects here.
 const articles = await getPublishedArticles();
+// The heading block is editable from the client dashboard (settings blogPage); the original wording otherwise.
+const blogPage = (await getGlobalSettings()).blogPage ?? {};
 
 const siteUrl = Astro.site?.toString() ?? 'https://jbaroofpro.com';
 const breadcrumbSchema = buildBreadcrumbSchema([
@@ -30,9 +32,9 @@ const formatDate = (date: Date) =>
 >
   <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Blog' }]} />
   <PageHero
-    eyebrow="JBA Roofing Blog"
-    title="Straight answers on roofing in the Pacific Northwest."
-    description="Practical advice for Western Washington homeowners: what to watch for, what wet winters and moss do to a roof, and how to decide between a repair and a replacement."
+    eyebrow={blogPage.eyebrow || 'JBA Roofing Blog'}
+    title={blogPage.heading || 'Straight answers on roofing in the Pacific Northwest.'}
+    description={blogPage.description || 'Practical advice for Western Washington homeowners: what to watch for, what wet winters and moss do to a roof, and how to decide between a repair and a replacement.'}
   />
 
   <section class="section section--light">

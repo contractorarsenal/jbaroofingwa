@@ -1,0 +1,60 @@
+---
+/**
+ * Custom HTML from a page made in the client dashboard (CAHQ Website Manager > New page > Custom HTML).
+ *
+ * The HTML is stored as a tree, never as markup, and only these tags and attributes are ever written; every text and
+ * attribute value is escaped by Astro. No script, style, event handler, form or frame can come out of here, so the
+ * code cannot run anything or change the rest of the site. An unknown tag keeps only its text; scripts, styles,
+ * frames and forms are dropped with their contents. Embeds are a separate
+ * section (src/lib/embeds.ts).
+ */
+type HtmlNode = { tag: string; attrs?: Record<string, string>; children?: (string | HtmlNode)[] };
+interface Props {
+  nodes: (string | HtmlNode)[];
+  depth?: number;
+}
+const { nodes, depth = 0 } = Astro.props;
+
+const TAGS = new Set(['h2', 'h3', 'h4', 'p', 'br', 'hr', 'strong', 'b', 'em', 'i', 'u', 's', 'small', 'sub', 'sup', 'blockquote', 'ul', 'ol', 'li', 'a', 'img', 'figure', 'figcaption', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption', 'div', 'span', 'code', 'pre', 'dl', 'dt', 'dd', 'address']);
+const VOID = new Set(['br', 'hr', 'img']);
+// Dropped with everything inside them.
+const DROP = new Set(['script', 'style', 'noscript', 'template', 'iframe', 'frame', 'object', 'embed', 'svg', 'math', 'form', 'textarea', 'select', 'button', 'input', 'link', 'meta', 'base', 'head', 'title']);
+const ATTRS: Record<string, string[]> = { a: ['href', 'title'], img: ['src', 'alt', 'width', 'height'], th: ['colspan', 'rowspan'], td: ['colspan', 'rowspan'], ol: ['start'] };
+const NUMBER = /^\d{1,4}$/;
+
+const safeHref = (v: string) => /^(https?:\/\/|mailto:|tel:|#)/i.test(v) || (v.startsWith('/') && !v.startsWith('//'));
+const safeSrc = (v: string) => /^https:\/\//i.test(v) || (v.startsWith('/images/') && !v.includes('..'));
+
+function attrsOf(node: HtmlNode): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of ATTRS[node.tag] ?? []) {
+    const v = node.attrs?.[name];
+    if (typeof v !== 'string') continue;
+    if (name === 'href' && !safeHref(v.trim())) continue;
+    if (name === 'src' && !safeSrc(v.trim())) continue;
+    if (['width', 'height', 'colspan', 'rowspan', 'start'].includes(name) && !NUMBER.test(v)) continue;
+    out[name] = v.trim();
+  }
+  if (node.tag === 'a' && /^https?:\/\//i.test(out.href ?? '')) out.rel = 'noopener noreferrer';
+  if (node.tag === 'img') {
+    out.loading = 'lazy';
+    out.decoding = 'async';
+    out.alt = out.alt ?? '';
+  }
+  return out;
+}
+const items = depth > 20 ? [] : nodes.slice(0, 400);
+---
+
+{items.map((n: string | HtmlNode) => {
+  if (typeof n === 'string') return n;
+  if (!n || typeof n.tag !== 'string') return null;
+  const tag = n.tag.toLowerCase();
+  if (DROP.has(tag)) return null;
+  if (!TAGS.has(tag)) return n.children ? <Astro.self nodes={n.children} depth={depth + 1} /> : null;
+  const Tag = tag as any;
+  const attrs = attrsOf({ ...n, tag });
+  if (tag === 'img' && !attrs.src) return null;
+  if (VOID.has(tag)) return <Tag {...attrs} />;
+  return <Tag {...attrs}>{n.children && <Astro.self nodes={n.children} depth={depth + 1} />}</Tag>;
+})}

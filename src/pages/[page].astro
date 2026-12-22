@@ -3,7 +3,9 @@
  * Pages made in the client dashboard (CAHQ Website Manager > New page). Each one is a file in
  * src/content/pages/ built from a fixed set of sections, so a new page always gets the site's
  * header, footer, typography, colours, responsive layout, canonical URL, Open Graph tags and a
- * sitemap entry. Nothing in a page file is executed: every value is rendered as plain text.
+ * sitemap entry. Nothing in a page file is executed: every value is rendered as plain text, custom HTML only
+ * through CustomHtml (allowed tags, escaped values) and embeds only through src/lib/embeds.ts (allowed providers,
+ * sandboxed iframes).
  * Only `published: true` pages are built. Existing routes always win over a page of the same name.
  */
 import type { GetStaticPaths } from 'astro';
@@ -15,6 +17,8 @@ import FinalCTA from '@components/sections/FinalCTA.astro';
 import Accordion from '@components/ui/Accordion.astro';
 import Button from '@components/ui/Button.astro';
 import MediaSlot from '@components/ui/MediaSlot.astro';
+import CustomHtml from '@components/sections/CustomHtml.astro';
+import { embedFrame } from '@lib/embeds';
 import { buildBreadcrumbSchema } from '@lib/schema';
 
 export const getStaticPaths = (async () => {
@@ -126,6 +130,32 @@ const tone = () => (light++ % 2 === 0 ? 'section--white' : 'section--off-white')
         </section>
       );
     }
+    if (s.type === 'html') {
+      return (
+        <section class:list={['section', 'section--tight', tone(), 'custom-page__block']} data-nav-theme="light">
+          <div class="container container--narrow custom-page__html"><CustomHtml nodes={s.nodes} /></div>
+        </section>
+      );
+    }
+    if (s.type === 'embed') {
+      // Only an allowed provider, over https, in a sandboxed frame of its own origin (never this site's).
+      const frame = embedFrame(s.src);
+      return frame ? (
+        <section class:list={['section', 'section--tight', tone(), 'custom-page__block']} data-nav-theme="light">
+          <div class="container"><div class="custom-page__embed" style={frame.ratio ? `aspect-ratio: ${frame.ratio}` : `height: ${frame.height}px`}>
+            <iframe
+              src={frame.src}
+              title={frame.title}
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+              allow={frame.allow}
+              allowfullscreen={frame.ratio ? true : undefined}
+            />
+          </div></div>
+        </section>
+      ) : null;
+    }
     if (s.type === 'cta') {
       return <FinalCTA heading={s.heading} description={s.text} {...(s.eyebrow ? { eyebrow: s.eyebrow } : {})} />;
     }
@@ -146,6 +176,20 @@ const tone = () => (light++ % 2 === 0 ? 'section--white' : 'section--off-white')
   .custom-page__service-media { border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3; }
   .custom-page__service-media :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
   .custom-page__faq-heading { text-align: center; margin-bottom: var(--space-6); max-width: 720px; margin-inline: auto; }
+  .custom-page__html > :global(* + *) { margin-top: var(--space-4); }
+  .custom-page__html :global(h2), .custom-page__html :global(h3), .custom-page__html :global(h4) { font-family: var(--font-display, inherit); line-height: 1.15; }
+  .custom-page__html :global(ul), .custom-page__html :global(ol) { padding-left: 1.4em; }
+  .custom-page__html :global(ul) { list-style: disc; }
+  .custom-page__html :global(ol) { list-style: decimal; }
+  .custom-page__html :global(li + li) { margin-top: var(--space-2); }
+  .custom-page__html :global(a) { color: var(--color-accent-dark, currentColor); text-decoration: underline; }
+  .custom-page__html :global(img) { max-width: 100%; height: auto; border-radius: 12px; }
+  .custom-page__html :global(blockquote) { border-left: 3px solid var(--color-accent, currentColor); padding-left: var(--space-4); }
+  .custom-page__html :global(table) { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
+  .custom-page__html :global(th), .custom-page__html :global(td) { border: 1px solid rgba(0, 0, 0, 0.12); padding: 0.5em 0.75em; text-align: left; }
+  .custom-page__html :global(pre) { overflow-x: auto; }
+  .custom-page__embed { max-width: 960px; margin-inline: auto; border-radius: 12px; overflow: hidden; background: #fff; }
+  .custom-page__embed iframe { display: block; width: 100%; height: 100%; border: 0; }
   @media (min-width: 700px) {
     .custom-page__service { grid-template-columns: 320px 1fr; }
   }
