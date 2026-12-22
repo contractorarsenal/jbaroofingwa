@@ -1,13 +1,39 @@
 ---
 import BaseLayout from '@layouts/BaseLayout.astro';
 import PageHero from '@components/sections/PageHero.astro';
+import Breadcrumb from '@components/global/Breadcrumb.astro';
+import FinalCTA from '@components/sections/FinalCTA.astro';
+import MediaSlot from '@components/ui/MediaSlot.astro';
 import { getPublishedArticles } from '@lib/content';
+import { buildBreadcrumbSchema } from '@lib/schema';
 
+// The blog lives at /resources/ (the section this collection was built for);
+// "Blog" is the label visitors see in the navigation. /blog/ redirects here.
 const articles = await getPublishedArticles();
+
+const siteUrl = Astro.site?.toString() ?? 'https://jbaroofpro.com';
+const breadcrumbSchema = buildBreadcrumbSchema([
+  { name: 'Home', url: siteUrl },
+  { name: 'Blog', url: new URL('/resources/', siteUrl).toString() },
+]);
+
+// Calendar dates: format in UTC so a date written as 2026-12-21 never shows as the 20th.
+const formatDate = (date: Date) =>
+  date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 ---
 
-<BaseLayout title="Resources" description="Guides on roof maintenance, replacement, permits, and Pacific Northwest roofing conditions." noindex={articles.length === 0}>
-  <PageHero eyebrow="Resources" title="Straight answers on roofing in the Pacific Northwest." />
+<BaseLayout
+  title="Roofing Blog for Western Washington Homes"
+  description="Plain answers on roof repair, replacement, moss, and winter weather for homeowners across Western Washington, from the roofers at JBA Roofing."
+  noindex={articles.length === 0}
+  jsonLd={breadcrumbSchema}
+>
+  <Breadcrumb items={[{ label: 'Home', href: '/' }, { label: 'Blog' }]} />
+  <PageHero
+    eyebrow="JBA Roofing Blog"
+    title="Straight answers on roofing in the Pacific Northwest."
+    description="Practical advice for Western Washington homeowners: what to watch for, what wet winters and moss do to a roof, and how to decide between a repair and a replacement."
+  />
 
   <section class="section section--light">
     <div class="container">
@@ -15,32 +41,70 @@ const articles = await getPublishedArticles();
         <div class="grid grid--3">
           {articles.map((article) => (
             <a href={`/resources/${article.id}/`} class="article-tile">
-              <h2 class="article-tile__title">{article.data.title}</h2>
-              <p class="text-muted">{article.data.excerpt}</p>
+              {article.data.featuredImage && (
+                <div class="article-tile__media">
+                  <MediaSlot image={article.data.featuredImage} alt="" tone="dark" sizes="(min-width: 900px) 33vw, 100vw" />
+                </div>
+              )}
+              <div class="article-tile__body">
+                <p class="article-tile__meta">
+                  {article.data.category && <span>{article.data.category} · </span>}
+                  <time datetime={article.data.publishDate.toISOString().slice(0, 10)}>{formatDate(article.data.publishDate)}</time>
+                </p>
+                <h2 class="article-tile__title">{article.data.title}</h2>
+                <p class="text-muted">{article.data.excerpt}</p>
+                <span class="article-tile__link">Read article <span class="hover-arrow" aria-hidden="true">→</span></span>
+              </div>
             </a>
           ))}
         </div>
       ) : (
         <p class="text-muted">
-          We're building out this section with guides on permits, maintenance, and materials.
-          Check back soon.
+          No articles are published yet. For a question about your roof, <a href="/contact/" class="link-underline">contact us</a>.
         </p>
       )}
     </div>
   </section>
+
+  <FinalCTA />
 </BaseLayout>
 
 <style>
   .article-tile {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-5);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     background: var(--color-white);
+    overflow: hidden;
     transition: border-color var(--duration-base) var(--ease-out);
   }
   .article-tile:hover { border-color: var(--color-accent); }
+  .article-tile__media { aspect-ratio: 4 / 3; overflow: hidden; }
+  .article-tile__media :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .article-tile__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: var(--space-2);
+    padding: var(--space-5);
+  }
+  .article-tile__meta {
+    font-size: var(--step--1);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-accent-dark);
+  }
   .article-tile__title { font-family: var(--font-display); font-size: var(--step-2); text-transform: uppercase; }
+  .article-tile__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    margin-top: auto;
+    padding-top: var(--space-2);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--color-accent-dark);
+  }
 </style>

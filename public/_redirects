@@ -66,3 +66,7 @@
 # Non-www / apex canonicalization is handled in Cloudflare (see ARCHITECTURE.md).
 # Cloudflare Pages automatically serves the generated /404.html for any
 # unmatched path, so no catch-all rule is needed here.
+
+# The blog is served at /resources/ (labelled "Blog" in the navigation).
+/blog/                                  /resources/                              301
+/blog                                   /resources/                              301

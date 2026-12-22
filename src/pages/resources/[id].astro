@@ -1,10 +1,10 @@
 ---
-import { render } from 'astro:content';
+import { getEntries, render } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import PageHero from '@components/sections/PageHero.astro';
 import Breadcrumb from '@components/global/Breadcrumb.astro';
 import FinalCTA from '@components/sections/FinalCTA.astro';
-import { getPublishedArticles } from '@lib/content';
+import { getGlobalSettings, getPublishedArticles } from '@lib/content';
 import { buildBreadcrumbSchema } from '@lib/schema';
 
 export async function getStaticPaths() {
@@ -18,19 +18,42 @@ export async function getStaticPaths() {
 const { article } = Astro.props;
 const { data } = article;
 const { Content } = await render(article);
+const settings = await getGlobalSettings();
+
+// Only link services that are live; an unpublished service page redirects or 404s.
+const relatedServices = (await getEntries(data.relatedServices)).filter((s) => s?.data.published);
 
 const siteUrl = Astro.site?.toString() ?? 'https://jbaroofpro.com';
 const pageUrl = new URL(Astro.url.pathname, siteUrl).toString();
 const breadcrumbSchema = buildBreadcrumbSchema([
   { name: 'Home', url: siteUrl },
-  { name: 'Resources', url: new URL('/resources/', siteUrl).toString() },
+  { name: 'Blog', url: new URL('/resources/', siteUrl).toString() },
   { name: data.title, url: pageUrl },
 ]);
 const breadcrumbItems = [
   { label: 'Home', href: '/' },
-  { label: 'Resources', href: '/resources/' },
+  { label: 'Blog', href: '/resources/' },
   { label: data.title },
 ];
+
+// Calendar dates: format in UTC so a date written as 2026-12-21 never shows as the 20th.
+const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+const formatDate = (date: Date) =>
+  date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const showUpdated = data.updatedDate && isoDate(data.updatedDate) !== isoDate(data.publishDate);
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: data.title,
+  description: data.seo.description ?? data.excerpt,
+  datePublished: isoDate(data.publishDate),
+  dateModified: isoDate(data.updatedDate ?? data.publishDate),
+  mainEntityOfPage: pageUrl,
+  ...(data.featuredImage ? { image: new URL(data.featuredImage, siteUrl).toString() } : {}),
+  author: { '@type': 'Organization', name: settings.businessName, url: siteUrl },
+  publisher: { '@type': 'Organization', name: settings.businessName, url: siteUrl },
+};
 ---
 
 <BaseLayout
@@ -38,20 +61,77 @@ const breadcrumbItems = [
   description={data.seo.description ?? data.excerpt}
   ogImage={data.seo.ogImage ?? data.featuredImage}
   noindex={data.seo.noindex}
-  jsonLd={breadcrumbSchema}
+  jsonLd={[breadcrumbSchema, articleSchema]}
 >
   <Breadcrumb items={breadcrumbItems} />
-  <PageHero eyebrow="Resources" title={data.title} description={data.excerpt} image={data.featuredImage} />
+  <PageHero eyebrow={data.category ?? 'Blog'} title={data.title} description={data.excerpt} image={data.featuredImage} />
 
-  <section class="section container container--narrow article-body">
+  <article class="section container container--narrow article-body">
+    <p class="article-meta">
+      Published <time datetime={isoDate(data.publishDate)}>{formatDate(data.publishDate)}</time>
+      {showUpdated && data.updatedDate && (
+        <> · Updated <time datetime={isoDate(data.updatedDate)}>{formatDate(data.updatedDate)}</time></>
+      )}
+    </p>
+
     <Content />
-  </section>
+
+    <aside class="article-next" aria-labelledby="article-next-heading">
+      <h2 id="article-next-heading" class="article-next__heading">Not sure what your roof needs?</h2>
+      <p>
+        We inspect first, document what we find, and give you a straight recommendation.{' '}
+        <a href={settings.primaryCtaDestination} data-analytics-event="estimate_cta_click" data-analytics-location="article_cta">{settings.primaryCtaLabel}</a>{' '}
+        or call <a href={`tel:${settings.primaryPhone}`} data-analytics-event="call_click" data-analytics-location="article_cta">{settings.primaryPhoneDisplay}</a>.
+      </p>
+      {relatedServices.length > 0 && (
+        <p class="article-next__services">
+          Related services:{' '}
+          {relatedServices.map((service, i) => (
+            <>
+              <a href={`/services/${service.id}/`}>{service.data.title}</a>
+              {i < relatedServices.length - 1 && ' · '}
+            </>
+          ))}
+        </p>
+      )}
+      <p class="article-next__back"><a href="/resources/">More from the blog</a></p>
+    </aside>
+  </article>
 
   <FinalCTA />
 </BaseLayout>
 
 <style>
+  .article-meta {
+    margin-bottom: var(--space-5);
+    font-size: var(--step--1);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+  }
   .article-body :global(p) { margin-bottom: var(--space-4); font-size: var(--step-0); line-height: var(--leading-normal); }
   .article-body :global(h2) { margin-top: var(--space-6); margin-bottom: var(--space-3); }
+  .article-body :global(h3) { margin-top: var(--space-5); margin-bottom: var(--space-2); }
   .article-body :global(a) { text-decoration: underline; text-decoration-color: var(--color-accent); }
+  .article-body :global(ul),
+  .article-body :global(ol) { margin-bottom: var(--space-4); padding-left: 1.25em; }
+  .article-body :global(ul) { list-style: disc; }
+  .article-body :global(ol) { list-style: decimal; }
+  .article-body :global(li) { margin-bottom: var(--space-2); font-size: var(--step-0); line-height: var(--leading-normal); }
+  .article-body :global(figure) { margin-block: var(--space-5); }
+  .article-body :global(figure img) { width: 100%; height: auto; border-radius: var(--radius-md); }
+  .article-body :global(figure.is-portrait) { max-width: 420px; }
+  .article-body :global(figcaption) { margin-top: var(--space-2); font-size: var(--step--1); color: var(--color-text-muted); }
+  .article-next {
+    margin-top: var(--space-6);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border-dark);
+    border-left: 3px solid var(--color-accent);
+    border-radius: var(--radius-md);
+    background: var(--color-charcoal);
+  }
+  .article-next__heading { margin-top: 0 !important; }
+  .article-next__services,
+  .article-next__back { margin-bottom: var(--space-2) !important; font-size: var(--step--1) !important; }
 </style>
