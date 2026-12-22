@@ -108,6 +108,22 @@ global:
     description: "Roof replacement, repair, inspection, cleaning, and maintenance for homeowners across King and Snohomish Counties, select Skagit County cities, and Bellingham."
     image: "/images/projects/project-01-shingle-roof-replacement/after-aerial.jpg"
     imageAlt: "Completed shingle roof viewed from above"
+    # The hero's two buttons (RDHQ Website Manager); same words and destinations as before.
+    primaryCta:
+      label: "Get a Free Estimate"
+      href: "/assessment/"
+    secondaryCta:
+      label: "Call Now"
+      href: "tel:+12064745996"
+
+  # The closing call to action near the bottom of most pages (RDHQ Website Manager); same buttons as before.
+  closingCta:
+    primaryCta:
+      label: "Get a Free Estimate"
+      href: "/assessment/"
+    secondaryCta:
+      label: "Call Now"
+      href: "tel:+12064745996"
 
   # Homepage search title and description (RDHQ Website Manager); same wording as written in the homepage before.
   homeSeo:

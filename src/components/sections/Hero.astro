@@ -22,6 +22,18 @@ const hero = {
     settings.homeHero?.description ||
     'Roof replacement, repair, inspection, cleaning, and maintenance for homeowners across King and Snohomish Counties, select Skagit County cities, and Bellingham.',
 };
+// The hero's buttons, editable from the client dashboard (homeHero.primaryCta / secondaryCta); the original buttons
+// when a value is missing.
+const primary = {
+  label: settings.homeHero?.primaryCta?.label || 'Get a Free Estimate',
+  href: settings.homeHero?.primaryCta?.href || settings.primaryCtaDestination,
+};
+const secondary = {
+  label: settings.homeHero?.secondaryCta?.label || 'Call Now',
+  href: settings.homeHero?.secondaryCta?.href || `tel:${settings.primaryPhone}`,
+};
+// A button's analytics event follows where it goes: a phone link stays a call, anything else an estimate click.
+const eventFor = (href: string) => (href.startsWith('tel:') ? 'call_click' : 'estimate_cta_click');
 ---
 
 <section class="hero" data-nav-theme="dark">
@@ -58,11 +70,11 @@ const hero = {
       <h1 class="h1 hero__headline hero__anim hero__anim--2">{hero.heading}{hero.highlight && <> <span class="accent-text">{hero.highlight}</span></>}</h1>
       <p class="hero__sub hero__anim hero__anim--3">{hero.description}</p>
       <div class="hero__actions hero__anim hero__anim--4">
-        <Button href={settings.primaryCtaDestination} analyticsEvent="estimate_cta_click" analyticsLocation="hero_primary">
-          Get a Free Estimate
+        <Button href={primary.href} analyticsEvent={eventFor(primary.href)} analyticsLocation="hero_primary">
+          {primary.label}
         </Button>
-        <Button href={`tel:${settings.primaryPhone}`} variant="outline" analyticsEvent="call_click" analyticsLocation="hero_secondary">
-          Call Now
+        <Button href={secondary.href} variant="outline" analyticsEvent={eventFor(secondary.href)} analyticsLocation="hero_secondary">
+          {secondary.label}
         </Button>
       </div>
       <div class="hero__trust hero__anim hero__anim--5">

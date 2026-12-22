@@ -26,6 +26,18 @@ const footnote = [
 ]
   .filter(Boolean)
   .join(' · ');
+// The two buttons, editable from the client dashboard (closingCta in global.yaml); the original buttons when a value
+// is missing.
+const primary = {
+  label: settings.closingCta?.primaryCta?.label || 'Get a Free Estimate',
+  href: settings.closingCta?.primaryCta?.href || settings.primaryCtaDestination,
+};
+const secondary = {
+  label: settings.closingCta?.secondaryCta?.label || 'Call Now',
+  href: settings.closingCta?.secondaryCta?.href || `tel:${settings.primaryPhone}`,
+};
+// A button's analytics event follows where it goes: a phone link stays a call, anything else an estimate click.
+const eventFor = (href: string) => (href.startsWith('tel:') ? 'call_click' : 'estimate_cta_click');
 ---
 
 <section class="section section--black section--flagship final-cta" data-nav-theme="dark">
@@ -37,11 +49,11 @@ const footnote = [
     <h2 class="h2 final-cta__heading" data-reveal="up">{heading}</h2>
     <p class="text-muted final-cta__desc" data-reveal="up">{description}</p>
     <div class="final-cta__actions" data-reveal="up">
-      <Button href={settings.primaryCtaDestination} analyticsEvent="estimate_cta_click" analyticsLocation="final_cta">
-        Get a Free Estimate
+      <Button href={primary.href} analyticsEvent={eventFor(primary.href)} analyticsLocation="final_cta">
+        {primary.label}
       </Button>
-      <Button href={`tel:${settings.primaryPhone}`} variant="outline" analyticsEvent="call_click" analyticsLocation="final_cta">
-        Call Now
+      <Button href={secondary.href} variant="outline" analyticsEvent={eventFor(secondary.href)} analyticsLocation="final_cta">
+        {secondary.label}
       </Button>
     </div>
     {footnote && <p class="final-cta__footnote" data-reveal="up">{footnote}</p>}

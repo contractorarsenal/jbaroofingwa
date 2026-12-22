@@ -148,6 +148,18 @@ const settings = defineCollection({
         // The homepage's main photo and its description for screen readers and search engines (alt text).
         image: z.string().optional(),
         imageAlt: z.string().optional(),
+        // The two hero buttons: their words and where they go (a page, a section, a web address, a tel: or mailto:
+        // link). Hero.astro falls back to the original buttons when a value is missing.
+        primaryCta: z.object({ label: z.string().optional(), href: z.string().optional() }).optional(),
+        secondaryCta: z.object({ label: z.string().optional(), href: z.string().optional() }).optional(),
+      })
+      .default({}),
+    // The two buttons of the closing call to action shown near the bottom of most pages (FinalCTA.astro), editable
+    // from the client dashboard. Missing values fall back to the original buttons.
+    closingCta: z
+      .object({
+        primaryCta: z.object({ label: z.string().optional(), href: z.string().optional() }).optional(),
+        secondaryCta: z.object({ label: z.string().optional(), href: z.string().optional() }).optional(),
       })
       .default({}),
     // The homepage's search title and description, editable from the client dashboard (RDHQ Website Manager). The
